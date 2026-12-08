@@ -1,0 +1,44 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements" editor-extension-mode="False">
+    <ui:Template name="SettingsPanel" src="SettingsPanel.uxml" />
+    <Style src="Common.uss" />
+    <Style src="HUD.uss" />
+    <ui:VisualElement name="hudRoot" class="km-root hud-root" picking-mode="Ignore">
+        <!-- Floating names above stores, plots and places (filled in code). -->
+        <ui:VisualElement name="worldLabels" class="world-labels" picking-mode="Ignore" />
+
+        <ui:VisualElement name="crosshair" class="crosshair" picking-mode="Ignore" />
+
+        <ui:VisualElement class="hud-top" picking-mode="Ignore">
+            <ui:Label name="worldInfo" class="hud-chip km-bold" picking-mode="Ignore" />
+            <ui:Label name="hintLabel" text="#hud.hint_pc" class="hud-hint" picking-mode="Ignore" />
+        </ui:VisualElement>
+
+        <ui:VisualElement name="heldPanel" class="held-panel hidden" picking-mode="Ignore">
+            <ui:Label name="heldName" class="held-panel__name km-bold" picking-mode="Ignore" />
+            <ui:Label name="heldCount" class="held-panel__count km-bold" picking-mode="Ignore" />
+        </ui:VisualElement>
+
+        <ui:Label name="toast" class="toast km-bold" picking-mode="Ignore" />
+
+        <!-- "[E] Pick up box" rows (filled in code). -->
+        <ui:VisualElement name="promptList" class="prompt-list" picking-mode="Ignore" />
+
+        <!-- Phone controls: look area, joystick and action buttons are added in code. -->
+        <ui:VisualElement name="touchControls" class="touch-controls hidden" picking-mode="Ignore">
+            <ui:VisualElement name="joystickSlot" class="joystick-slot" picking-mode="Ignore" />
+            <ui:VisualElement name="actionButtons" class="action-buttons" picking-mode="Ignore" />
+            <ui:Button name="pauseButton" text="II" class="touch-pause km-bold" />
+        </ui:VisualElement>
+
+        <ui:VisualElement name="pauseOverlay" class="overlay hidden">
+            <ui:VisualElement class="km-panel pause-panel">
+                <ui:Label text="#pause.title" class="km-title km-bold" />
+                <ui:Button name="resumeButton" text="#pause.resume" class="km-button km-button--primary km-bold" />
+                <ui:Button name="pauseSettingsButton" text="#menu.settings" class="km-button" />
+                <ui:Button name="mainMenuButton" text="#pause.main_menu" class="km-button km-button--ghost" />
+            </ui:VisualElement>
+        </ui:VisualElement>
+
+        <ui:Instance template="SettingsPanel" name="settingsOverlay" class="overlay-host hidden" />
+    </ui:VisualElement>
+</ui:UXML>

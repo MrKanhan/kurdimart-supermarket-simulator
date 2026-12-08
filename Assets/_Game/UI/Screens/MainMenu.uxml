@@ -1,0 +1,132 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements" editor-extension-mode="False">
+    <ui:Template name="SettingsPanel" src="SettingsPanel.uxml" />
+    <Style src="Common.uss" />
+    <Style src="MainMenu.uss" />
+    <ui:VisualElement name="menuRoot" class="km-root menu-root">
+        <ui:VisualElement class="menu-glow" picking-mode="Ignore" />
+        <ui:VisualElement class="awning" picking-mode="Ignore">
+            <ui:VisualElement class="awning__stripe" picking-mode="Ignore" />
+            <ui:VisualElement class="awning__stripe awning__stripe--alt" picking-mode="Ignore" />
+            <ui:VisualElement class="awning__stripe" picking-mode="Ignore" />
+            <ui:VisualElement class="awning__stripe awning__stripe--alt" picking-mode="Ignore" />
+            <ui:VisualElement class="awning__stripe" picking-mode="Ignore" />
+            <ui:VisualElement class="awning__stripe awning__stripe--alt" picking-mode="Ignore" />
+            <ui:VisualElement class="awning__stripe" picking-mode="Ignore" />
+            <ui:VisualElement class="awning__stripe awning__stripe--alt" picking-mode="Ignore" />
+            <ui:VisualElement class="awning__stripe" picking-mode="Ignore" />
+            <ui:VisualElement class="awning__stripe awning__stripe--alt" picking-mode="Ignore" />
+            <ui:VisualElement class="awning__stripe" picking-mode="Ignore" />
+            <ui:VisualElement class="awning__stripe awning__stripe--alt" picking-mode="Ignore" />
+            <ui:VisualElement class="awning__stripe" picking-mode="Ignore" />
+            <ui:VisualElement class="awning__stripe awning__stripe--alt" picking-mode="Ignore" />
+        </ui:VisualElement>
+
+        <!-- Main screen: brand, Play / Settings / Quit, and a little shop front. -->
+        <ui:VisualElement name="mainScreen" class="main-screen">
+            <ui:VisualElement class="main-left">
+                <ui:Label text="#menu.title" class="brand-title km-bold" />
+                <ui:Label text="#menu.subtitle" class="brand-subtitle" />
+                <ui:VisualElement class="menu-buttons">
+                    <ui:Button name="playButton" text="#menu.play" class="km-button km-button--primary km-bold" />
+                    <ui:Button name="settingsButton" text="#menu.settings" class="km-button" />
+                    <ui:Button name="quitButton" text="#menu.quit" class="km-button km-button--ghost" />
+                </ui:VisualElement>
+            </ui:VisualElement>
+            <ui:VisualElement class="main-right" picking-mode="Ignore">
+                <ui:VisualElement class="shopfront" picking-mode="Ignore">
+                    <ui:VisualElement class="shopfront__sign" picking-mode="Ignore">
+                        <ui:Label text="#menu.title" class="shopfront__sign-text km-bold" picking-mode="Ignore" />
+                    </ui:VisualElement>
+                    <ui:VisualElement class="shopfront__awning" picking-mode="Ignore">
+                        <ui:VisualElement class="shopfront__flap" picking-mode="Ignore" />
+                        <ui:VisualElement class="shopfront__flap shopfront__flap--alt" picking-mode="Ignore" />
+                        <ui:VisualElement class="shopfront__flap" picking-mode="Ignore" />
+                        <ui:VisualElement class="shopfront__flap shopfront__flap--alt" picking-mode="Ignore" />
+                        <ui:VisualElement class="shopfront__flap" picking-mode="Ignore" />
+                        <ui:VisualElement class="shopfront__flap shopfront__flap--alt" picking-mode="Ignore" />
+                        <ui:VisualElement class="shopfront__flap" picking-mode="Ignore" />
+                        <ui:VisualElement class="shopfront__flap shopfront__flap--alt" picking-mode="Ignore" />
+                    </ui:VisualElement>
+                    <ui:VisualElement class="shopfront__body" picking-mode="Ignore">
+                        <ui:VisualElement class="shopfront__window" picking-mode="Ignore">
+                            <ui:VisualElement class="shopfront__shelf" picking-mode="Ignore">
+                                <ui:VisualElement class="shopfront__item shopfront__item--a" picking-mode="Ignore" />
+                                <ui:VisualElement class="shopfront__item shopfront__item--b" picking-mode="Ignore" />
+                                <ui:VisualElement class="shopfront__item shopfront__item--c" picking-mode="Ignore" />
+                                <ui:VisualElement class="shopfront__item shopfront__item--a" picking-mode="Ignore" />
+                            </ui:VisualElement>
+                            <ui:VisualElement class="shopfront__shelf" picking-mode="Ignore">
+                                <ui:VisualElement class="shopfront__item shopfront__item--d" picking-mode="Ignore" />
+                                <ui:VisualElement class="shopfront__item shopfront__item--d" picking-mode="Ignore" />
+                                <ui:VisualElement class="shopfront__item shopfront__item--b" picking-mode="Ignore" />
+                                <ui:VisualElement class="shopfront__item shopfront__item--c" picking-mode="Ignore" />
+                            </ui:VisualElement>
+                        </ui:VisualElement>
+                        <ui:VisualElement class="shopfront__door" picking-mode="Ignore">
+                            <ui:VisualElement class="shopfront__door-pane" picking-mode="Ignore" />
+                            <ui:VisualElement class="shopfront__door-pane" picking-mode="Ignore" />
+                        </ui:VisualElement>
+                        <ui:VisualElement class="shopfront__window" picking-mode="Ignore">
+                            <ui:VisualElement class="shopfront__shelf" picking-mode="Ignore">
+                                <ui:VisualElement class="shopfront__item shopfront__item--c" picking-mode="Ignore" />
+                                <ui:VisualElement class="shopfront__item shopfront__item--a" picking-mode="Ignore" />
+                                <ui:VisualElement class="shopfront__item shopfront__item--a" picking-mode="Ignore" />
+                                <ui:VisualElement class="shopfront__item shopfront__item--b" picking-mode="Ignore" />
+                            </ui:VisualElement>
+                            <ui:VisualElement class="shopfront__shelf" picking-mode="Ignore">
+                                <ui:VisualElement class="shopfront__item shopfront__item--b" picking-mode="Ignore" />
+                                <ui:VisualElement class="shopfront__item shopfront__item--d" picking-mode="Ignore" />
+                                <ui:VisualElement class="shopfront__item shopfront__item--c" picking-mode="Ignore" />
+                                <ui:VisualElement class="shopfront__item shopfront__item--d" picking-mode="Ignore" />
+                            </ui:VisualElement>
+                        </ui:VisualElement>
+                    </ui:VisualElement>
+                    <ui:VisualElement class="shopfront__base" picking-mode="Ignore" />
+                </ui:VisualElement>
+            </ui:VisualElement>
+            <ui:Label name="versionLabel" class="version" picking-mode="Ignore" />
+        </ui:VisualElement>
+
+        <!-- World list: 10 online worlds (cards are created in code). -->
+        <ui:VisualElement name="worldScreen" class="screen hidden">
+            <ui:VisualElement class="screen-header">
+                <ui:Label text="#worlds.title" class="screen-title km-bold" />
+                <ui:Label text="#worlds.subtitle" class="screen-subtitle" />
+            </ui:VisualElement>
+            <ui:ScrollView name="worldGrid" class="world-grid" mode="Vertical" horizontal-scroller-visibility="Hidden" />
+            <ui:VisualElement class="screen-footer">
+                <ui:Button name="worldBackButton" text="#common.back" class="km-button km-button--ghost back-button" />
+            </ui:VisualElement>
+        </ui:VisualElement>
+
+        <!-- Build a supermarket or join one with an invite code. -->
+        <ui:VisualElement name="modeScreen" class="screen hidden">
+            <ui:VisualElement class="screen-header">
+                <ui:Label name="modeWorldName" class="screen-title km-bold" />
+                <ui:Label text="#mode.title" class="screen-subtitle" />
+            </ui:VisualElement>
+            <ui:VisualElement class="mode-cards">
+                <ui:VisualElement class="km-panel mode-card">
+                    <ui:Label text="+" class="mode-card__icon km-bold" />
+                    <ui:Label text="#mode.build" class="mode-card__title km-bold" />
+                    <ui:Label text="#mode.build_desc" class="mode-card__desc" />
+                    <ui:Button name="buildButton" text="#mode.build" class="km-button km-button--primary km-bold" />
+                </ui:VisualElement>
+                <ui:VisualElement class="km-panel mode-card">
+                    <ui:Label text="#" class="mode-card__icon mode-card__icon--join km-bold" />
+                    <ui:Label text="#mode.join" class="mode-card__title km-bold" />
+                    <ui:Label text="#mode.join_desc" class="mode-card__desc" />
+                    <ui:TextField name="inviteCodeField" class="km-input" max-length="6" />
+                    <ui:Button name="joinButton" text="#mode.join_button" class="km-button km-bold" />
+                    <ui:Label name="joinMessage" class="join-message hidden" />
+                </ui:VisualElement>
+            </ui:VisualElement>
+            <ui:VisualElement class="screen-footer">
+                <ui:Button name="modeBackButton" text="#common.back" class="km-button km-button--ghost back-button" />
+                <ui:Label text="#mode.offline_note" class="offline-note" />
+            </ui:VisualElement>
+        </ui:VisualElement>
+
+        <ui:Instance template="SettingsPanel" name="settingsOverlay" class="overlay-host hidden" />
+    </ui:VisualElement>
+</ui:UXML>

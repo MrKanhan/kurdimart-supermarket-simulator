@@ -1,0 +1,133 @@
+/* KurdiMart shared UI styles.
+   Green = the store, yellow = actions and highlights, cream = text on dark panels.
+   Rules that compete with the default theme are prefixed with .km-root so they win. */
+
+.km-root {
+    --km-green: #1E8C4E;
+    --km-green-light: #27A85F;
+    --km-green-dark: #0F5130;
+    --km-green-deep: #0A3A22;
+    --km-yellow: #F2B705;
+    --km-yellow-light: #FFCB2E;
+    --km-cream: #FFF8E7;
+    --km-ink: #1D2B22;
+    --km-panel: rgba(12, 38, 25, 0.94);
+    --km-line: rgba(255, 248, 231, 0.18);
+    --km-orange: #E8590C;
+    flex-grow: 1;
+    color: var(--km-cream);
+    font-size: 24px;
+}
+
+.hidden {
+    display: none;
+}
+
+/* ---------- buttons ---------- */
+
+.km-root .km-button {
+    min-height: 68px;
+    margin: 8px 0;
+    padding: 8px 32px;
+    border-width: 0;
+    border-radius: 16px;
+    background-color: rgba(255, 248, 231, 0.1);
+    color: var(--km-cream);
+    font-size: 28px;
+    -unity-text-align: middle-center;
+    white-space: nowrap;
+    transition-property: background-color, scale;
+    transition-duration: 0.12s, 0.08s;
+}
+
+.km-root .km-button:hover {
+    background-color: rgba(255, 248, 231, 0.2);
+}
+
+.km-root .km-button:focus {
+    border-color: var(--km-yellow);
+}
+
+.km-root .km-button:active {
+    scale: 0.97 0.97;
+}
+
+.km-root .km-button--primary {
+    background-color: var(--km-yellow);
+    color: var(--km-ink);
+}
+
+.km-root .km-button--primary:hover {
+    background-color: var(--km-yellow-light);
+}
+
+.km-root .km-button--ghost {
+    background-color: rgba(0, 0, 0, 0);
+    border-width: 2px;
+    border-color: var(--km-line);
+}
+
+.km-root .km-button--ghost:hover {
+    background-color: rgba(255, 248, 231, 0.08);
+}
+
+/* ---------- panels and overlays ---------- */
+
+.km-panel {
+    background-color: var(--km-panel);
+    border-width: 2px;
+    border-color: var(--km-line);
+    border-radius: 24px;
+    padding: 32px 44px;
+}
+
+.km-title {
+    font-size: 44px;
+    color: var(--km-yellow);
+    margin-bottom: 16px;
+    -unity-text-align: middle-center;
+}
+
+.overlay {
+    position: absolute;
+    left: 0;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    align-items: center;
+    justify-content: center;
+    background-color: rgba(5, 20, 12, 0.72);
+}
+
+/* An <ui:Instance> (TemplateContainer) that covers the whole screen. */
+.overlay-host {
+    position: absolute;
+    left: 0;
+    top: 0;
+    right: 0;
+    bottom: 0;
+}
+
+/* ---------- text input ---------- */
+
+.km-root .km-input {
+    margin: 8px 0;
+}
+
+.km-root .km-input .unity-base-text-field__input {
+    min-height: 68px;
+    padding: 6px 20px;
+    border-width: 2px;
+    border-radius: 14px;
+    border-color: var(--km-line);
+    background-color: rgba(0, 0, 0, 0.35);
+    color: var(--km-cream);
+    font-size: 34px;
+    -unity-text-align: middle-center;
+    --unity-cursor-color: var(--km-yellow);
+}
+
+.km-root .km-input:focus .unity-base-text-field__input,
+.km-root .km-input .unity-base-text-field__input:focus {
+    border-color: var(--km-yellow);
+}
