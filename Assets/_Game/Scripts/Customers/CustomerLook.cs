@@ -47,31 +47,60 @@ namespace KurdiMart.Customers
         float m_Speed;
         CustomerEmotion m_Emotion;
 
-        public void Apply(int seed)
+        /// <summary>Headwear slots built by KMSceneBuilder: cap, jamana, scarf.</summary>
+        public const int HeadwearCount = 3;
+        const int k_Scarf = 2;
+
+        /// <summary>The random look for a seed. Shared with NpcProfile so a name fits the body.</summary>
+        public struct Roll
+        {
+            public Color Skin;
+            public bool Traditional;
+            public Color Top;
+            public Color Bottom;
+            public Color Hair;
+            public int Headwear;
+            public float Height;
+
+            /// <summary>Placeholder bodies are unisex; a headscarf marks a woman until the Phase 7 characters.</summary>
+            public bool Female => Headwear == k_Scarf;
+        }
+
+        public static Roll RollFor(int seed)
         {
             var random = new System.Random(seed);
-            Tint(m_Skin, s_SkinTones[random.Next(s_SkinTones.Length)]);
-            var traditional = random.NextDouble() < 0.3;
-            var top = s_Clothes[random.Next(s_Clothes.Length)];
-            Tint(m_Top, top);
+            var roll = new Roll();
+            roll.Skin = s_SkinTones[random.Next(s_SkinTones.Length)];
+            roll.Traditional = random.NextDouble() < 0.3;
+            roll.Top = s_Clothes[random.Next(s_Clothes.Length)];
             // Kurdish suits (shal u shapik) use the same color for jacket and wide trousers.
-            Tint(m_Bottom, traditional ? top : s_Clothes[random.Next(s_Clothes.Length)]);
-            Tint(m_Hair, s_HairColors[random.Next(s_HairColors.Length)]);
-            if (m_Sash != null)
-                m_Sash.SetActive(traditional);
+            roll.Bottom = roll.Traditional ? roll.Top : s_Clothes[random.Next(s_Clothes.Length)];
+            roll.Hair = s_HairColors[random.Next(s_HairColors.Length)];
+            roll.Headwear = random.Next(-1, HeadwearCount);
+            roll.Height = 0.92f + (float)random.NextDouble() * 0.16f;
+            return roll;
+        }
 
-            var headwear = random.Next(-1, m_Headwear != null ? m_Headwear.Length : 0);
+        public void Apply(int seed)
+        {
+            var roll = RollFor(seed);
+            Tint(m_Skin, roll.Skin);
+            Tint(m_Top, roll.Top);
+            Tint(m_Bottom, roll.Bottom);
+            Tint(m_Hair, roll.Hair);
+            if (m_Sash != null)
+                m_Sash.SetActive(roll.Traditional);
+
             if (m_Headwear != null)
             {
                 for (var i = 0; i < m_Headwear.Length; i++)
                 {
                     if (m_Headwear[i] != null)
-                        m_Headwear[i].SetActive(i == headwear);
+                        m_Headwear[i].SetActive(i == roll.Headwear);
                 }
             }
 
-            var height = 0.92f + (float)random.NextDouble() * 0.16f;
-            transform.localScale = new Vector3(1f, height, 1f);
+            transform.localScale = new Vector3(1f, roll.Height, 1f);
             m_LastPosition = transform.position;
         }
 

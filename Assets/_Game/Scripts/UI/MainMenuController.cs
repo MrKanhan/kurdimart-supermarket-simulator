@@ -68,6 +68,7 @@ namespace KurdiMart.UI
         VisualElement m_CurrentScreen;
 
         readonly List<WorldCard> m_Cards = new List<WorldCard>();
+        readonly List<Button> m_LanguagePills = new List<Button>();
         WorldDefinition m_SelectedWorld;
         string m_JoinMessageKey;
 
@@ -178,6 +179,7 @@ namespace KurdiMart.UI
             m_Settings.Hide();
 
             BuildWorldCards(Require<ScrollView>("worldGrid"));
+            BuildLanguagePills(Require<VisualElement>("languagePills"));
             SetJoinMessage(null, false);
             ShowScreen(m_MainScreen);
         }
@@ -216,6 +218,31 @@ namespace KurdiMart.UI
             }
         }
 
+        /// <summary>One pill per language (native name), top right of the main screen.</summary>
+        void BuildLanguagePills(VisualElement container)
+        {
+            m_LanguagePills.Clear();
+            if (container == null)
+                return;
+            container.Clear();
+            for (var i = 0; i < Loc.Languages.Length; i++)
+            {
+                var code = Loc.Languages[i].Code;
+                var pill = new Button(() => Loc.SetLanguage(code)) { text = Loc.Languages[i].NativeName };
+                pill.AddToClassList("language-pill");
+                pill.AddToClassList(UIFontSettings.BoldClass);
+                container.Add(pill);
+                m_LanguagePills.Add(pill);
+            }
+        }
+
+        void RefreshLanguagePills()
+        {
+            var current = Loc.CurrentLanguageIndex;
+            for (var i = 0; i < m_LanguagePills.Count; i++)
+                m_LanguagePills[i].EnableInClassList("language-pill--active", i == current);
+        }
+
         static Label AddCardLabel(VisualElement parent, string className, bool bold)
         {
             var label = new Label { pickingMode = PickingMode.Ignore };
@@ -228,6 +255,7 @@ namespace KurdiMart.UI
 
         protected override void RefreshTexts()
         {
+            RefreshLanguagePills();
             if (m_VersionLabel != null)
                 m_VersionLabel.text = Loc.Format("menu.version", Application.version);
             RefreshChip();
@@ -318,6 +346,7 @@ namespace KurdiMart.UI
         {
             if (screen == null)
                 return;
+            Root?.Q("menuRoot")?.EnableInClassList("menu-root--sub", screen != m_MainScreen);
             m_MainScreen?.EnableInClassList(k_Hidden, screen != m_MainScreen);
             m_PlayScreen?.EnableInClassList(k_Hidden, screen != m_PlayScreen);
             m_SlotScreen?.EnableInClassList(k_Hidden, screen != m_SlotScreen);

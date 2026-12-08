@@ -1,0 +1,7 @@
+<linker>
+    <!-- The AI chat request/response classes are (de)serialized by reflection (Newtonsoft):
+         keep them in IL2CPP builds (Android). -->
+    <assembly fullname="Assembly-CSharp">
+        <namespace fullname="KurdiMart.Dialogue" preserve="all" />
+    </assembly>
+</linker>

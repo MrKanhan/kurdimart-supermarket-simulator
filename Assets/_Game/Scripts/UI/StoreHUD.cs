@@ -1,6 +1,8 @@
 using System.Collections.Generic;
 using KurdiMart.Checkout;
 using KurdiMart.Core;
+using KurdiMart.Customers;
+using KurdiMart.Dialogue;
 using KurdiMart.Economy;
 using KurdiMart.Inventory;
 using KurdiMart.Localization;
@@ -68,6 +70,9 @@ namespace KurdiMart.UI
         OrderPanel m_OrderPanel;
         PaymentPanel m_PaymentPanel;
         DayReportPanel m_ReportPanel;
+        NpcChatPanel m_ChatPanel;
+        VisualElement m_ChatFeed;
+        readonly List<(Label label, float time)> m_FeedLines = new List<(Label, float)>();
         HudPanel[] m_Panels;
         VirtualJoystick m_Joystick;
         TouchButton m_RunButton;
@@ -111,6 +116,8 @@ namespace KurdiMart.UI
             PlayerInteractor.PriceEditRequested += OpenPricePanel;
             StoreComputer.Opened += OpenOrderPanel;
             CashRegister.PaymentPanelRequested += OpenPaymentPanel;
+            Customer.ChatRequested += OpenChatPanel;
+            NpcChatLog.LineAdded += AddFeedLine;
             GameSettings.Changed += ApplyTouchMode;
             BindPlayer(NetworkPlayer.Local);
             ApplyTouchMode();
@@ -125,7 +132,11 @@ namespace KurdiMart.UI
             PlayerInteractor.PriceEditRequested -= OpenPricePanel;
             StoreComputer.Opened -= OpenOrderPanel;
             CashRegister.PaymentPanelRequested -= OpenPaymentPanel;
+            Customer.ChatRequested -= OpenChatPanel;
+            NpcChatLog.LineAdded -= AddFeedLine;
             GameSettings.Changed -= ApplyTouchMode;
+            m_ChatPanel?.Dispose();
+            m_ChatPanel = null;
             BindPlayer(null);
             SetCursorLocked(false);
         }
@@ -193,7 +204,11 @@ namespace KurdiMart.UI
             m_PaymentPanel = new PaymentPanel(root.Q("paymentOverlay"), ApplyFonts);
             m_ReportPanel = new DayReportPanel(root.Q("reportOverlay"), ApplyFonts);
             m_ReportPanel.MainMenuRequested += GoToMainMenu;
-            m_Panels = new HudPanel[] { m_PricePanel, m_OrderPanel, m_PaymentPanel, m_ReportPanel };
+            m_ChatPanel?.Dispose();
+            m_ChatPanel = new NpcChatPanel(root.Q("chatOverlay"), ApplyFonts, () => m_Interactor != null ? m_Interactor.transform : null);
+            m_ChatFeed = Require<VisualElement>("chatFeed");
+            m_FeedLines.Clear();
+            m_Panels = new HudPanel[] { m_PricePanel, m_OrderPanel, m_PaymentPanel, m_ReportPanel, m_ChatPanel };
             foreach (var panel in m_Panels)
                 panel.Closed += ApplyGameplayEnabled;
 
@@ -318,6 +333,7 @@ namespace KurdiMart.UI
                 }
             }
             UpdateToast();
+            UpdateFeed();
         }
 
         void LateUpdate()
@@ -517,6 +533,49 @@ namespace KurdiMart.UI
             ApplyGameplayEnabled();
         }
 
+        void OpenChatPanel(Customer customer)
+        {
+            if (Blocked || m_ChatPanel == null)
+                return;
+            m_ChatPanel.Open(customer);
+            ApplyGameplayEnabled();
+        }
+
+        // ---------- chat feed: the latest conversation lines in the store ----------
+
+        const int k_FeedLines = 5;
+        const float k_FeedSeconds = 14f;
+
+        void AddFeedLine(ChatLine line)
+        {
+            if (m_ChatFeed == null)
+                return;
+            var label = new Label(line.Speaker + ": " + line.Text) { pickingMode = PickingMode.Ignore };
+            label.AddToClassList("chat-feed__line");
+            label.AddToClassList(line.FromNpc ? "chat-feed__line--npc" : "chat-feed__line--player");
+            m_ChatFeed.Add(label);
+            ApplyFonts(label);
+            m_FeedLines.Add((label, Time.unscaledTime));
+            while (m_FeedLines.Count > k_FeedLines)
+            {
+                m_FeedLines[0].label.RemoveFromHierarchy();
+                m_FeedLines.RemoveAt(0);
+            }
+        }
+
+        void UpdateFeed()
+        {
+            if (m_ChatFeed == null)
+                return;
+            // The open chat panel already shows the conversation.
+            m_ChatFeed.EnableInClassList(k_Hidden, m_ChatPanel != null && m_ChatPanel.IsOpen);
+            while (m_FeedLines.Count > 0 && Time.unscaledTime - m_FeedLines[0].time > k_FeedSeconds)
+            {
+                m_FeedLines[0].label.RemoveFromHierarchy();
+                m_FeedLines.RemoveAt(0);
+            }
+        }
+
         void CloseAllPanels()
         {
             if (m_Panels == null)
@@ -576,8 +635,9 @@ namespace KurdiMart.UI
                 return;
             }
             // Escape closes an open panel first (the day report stays until the next day starts).
-            if (m_PricePanel.IsOpen || m_OrderPanel.IsOpen || m_PaymentPanel.IsOpen)
+            if (m_PricePanel.IsOpen || m_OrderPanel.IsOpen || m_PaymentPanel.IsOpen || m_ChatPanel.IsOpen)
             {
+                m_ChatPanel.Close();
                 m_PricePanel.Close();
                 m_OrderPanel.Close();
                 m_PaymentPanel.Close();

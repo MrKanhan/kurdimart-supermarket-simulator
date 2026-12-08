@@ -430,3 +430,164 @@
     height: 96px;
     border-radius: 48px;
 }
+
+/* ---------- light card theme (KurdiMart mockup): dark-green header bar, white body ----------
+   Overrides the dark panel look for the price, order, payment and day report panels.
+   Primary actions are green; the order button is yellow like the mockup. */
+
+.store-panel {
+    padding: 0 0 22px 0;
+    overflow: hidden;
+    border-width: 3px;
+    border-color: var(--km-green-dark);
+    border-radius: 24px;
+    background-color: #F7F9F6;
+    color: var(--km-ink);
+}
+
+.store-panel > * {
+    margin-left: 34px;
+    margin-right: 34px;
+}
+
+.store-panel > .km-title,
+.store-panel > .panel-header {
+    margin: 0 0 14px 0;
+    padding: 18px 30px;
+    background-color: var(--km-green-dark);
+}
+
+.store-panel > .km-title,
+.store-panel > .panel-header .km-title {
+    margin-bottom: 0;
+    color: #FFFFFF;
+    font-size: 38px;
+}
+
+.store-panel .panel-header__money {
+    padding: 4px 16px;
+    border-radius: 12px;
+    background-color: rgba(255, 255, 255, 0.14);
+    color: var(--km-yellow);
+}
+
+.store-panel .panel-subtitle {
+    color: var(--km-green-dark);
+}
+
+.store-panel .panel-advice {
+    color: #55665B;
+}
+
+.store-panel .info-row {
+    padding: 10px 6px;
+    border-color: #DCE4DC;
+}
+
+.store-panel .info-row__key {
+    color: #55665B;
+}
+
+.store-panel .info-row__value {
+    color: var(--km-ink);
+}
+
+.store-panel .info-row__value--highlight,
+.store-panel .stepper__value,
+.store-panel .report-profit,
+.store-panel .order-footer__total {
+    color: var(--km-green);
+}
+
+.store-panel .report-profit--loss {
+    color: #C92A2A;
+}
+
+.store-panel .payment-entry {
+    background-color: #EDF2ED;
+    border-width: 2px;
+    border-color: #D5DDD5;
+    color: var(--km-green-dark);
+}
+
+/* buttons on the light body */
+.km-root .store-panel .km-button {
+    background-color: #E6ECE6;
+    color: var(--km-ink);
+}
+
+.km-root .store-panel .km-button:hover {
+    background-color: #D8E2D8;
+}
+
+.km-root .store-panel .km-button--primary {
+    background-color: #22B35A;
+    color: #FFFFFF;
+}
+
+.km-root .store-panel .km-button--primary:hover {
+    background-color: #2BC967;
+}
+
+.km-root .store-panel .km-button--ghost {
+    background-color: rgba(0, 0, 0, 0);
+    border-color: #C9D3C9;
+    color: #3B4A40;
+}
+
+.km-root .store-panel .km-button--ghost:hover {
+    background-color: #EEF3EE;
+}
+
+.km-root .store-panel #orderBuy {
+    background-color: var(--km-yellow);
+    color: var(--km-ink);
+}
+
+.km-root .store-panel #orderBuy:hover {
+    background-color: var(--km-yellow-light);
+}
+
+/* order list */
+.km-root .store-panel .order-tab {
+    background-color: #E6ECE6;
+    color: var(--km-ink);
+}
+
+.km-root .store-panel .order-tab--active {
+    background-color: var(--km-green-dark);
+    color: #FFFFFF;
+}
+
+.store-panel .order-row {
+    border-width: 1px;
+    border-color: #DCE4DC;
+    background-color: #FFFFFF;
+}
+
+.store-panel .order-row__name {
+    color: var(--km-ink);
+}
+
+.store-panel .order-row__details {
+    color: #66756B;
+}
+
+.store-panel .order-row__qty {
+    color: var(--km-green-dark);
+}
+
+/* The order list scrolls inside the card instead of pushing the footer off the screen. */
+.store-panel .order-list {
+    flex-shrink: 1;
+    min-height: 0;
+}
+
+.store-panel.order-panel {
+    height: 860px;
+    max-height: 94%;
+}
+
+.store-panel .order-footer {
+    flex-shrink: 0;
+}

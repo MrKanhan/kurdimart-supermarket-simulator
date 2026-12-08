@@ -3,89 +3,49 @@
     <Style src="Common.uss" />
     <Style src="MainMenu.uss" />
     <ui:VisualElement name="menuRoot" class="km-root menu-root">
-        <ui:VisualElement class="menu-glow" picking-mode="Ignore" />
-        <ui:VisualElement class="awning" picking-mode="Ignore">
-            <ui:VisualElement class="awning__stripe" picking-mode="Ignore" />
-            <ui:VisualElement class="awning__stripe awning__stripe--alt" picking-mode="Ignore" />
-            <ui:VisualElement class="awning__stripe" picking-mode="Ignore" />
-            <ui:VisualElement class="awning__stripe awning__stripe--alt" picking-mode="Ignore" />
-            <ui:VisualElement class="awning__stripe" picking-mode="Ignore" />
-            <ui:VisualElement class="awning__stripe awning__stripe--alt" picking-mode="Ignore" />
-            <ui:VisualElement class="awning__stripe" picking-mode="Ignore" />
-            <ui:VisualElement class="awning__stripe awning__stripe--alt" picking-mode="Ignore" />
-            <ui:VisualElement class="awning__stripe" picking-mode="Ignore" />
-            <ui:VisualElement class="awning__stripe awning__stripe--alt" picking-mode="Ignore" />
-            <ui:VisualElement class="awning__stripe" picking-mode="Ignore" />
-            <ui:VisualElement class="awning__stripe awning__stripe--alt" picking-mode="Ignore" />
-            <ui:VisualElement class="awning__stripe" picking-mode="Ignore" />
-            <ui:VisualElement class="awning__stripe awning__stripe--alt" picking-mode="Ignore" />
-        </ui:VisualElement>
+        <!-- Backdrop: the city art, a dark-green fade behind the menu, and a dim layer for the other screens. -->
+        <ui:VisualElement class="menu-bg" picking-mode="Ignore" />
+        <ui:VisualElement class="menu-fade" picking-mode="Ignore" />
+        <ui:VisualElement class="menu-dim" picking-mode="Ignore" />
 
-        <!-- Main screen: brand, Play / Settings / Quit, and a little shop front. -->
+        <!-- Main screen: logo, menu buttons with icons, language pills and the profile chip. -->
         <ui:VisualElement name="mainScreen" class="main-screen">
             <ui:VisualElement class="main-left">
-                <ui:Label text="#menu.title" class="brand-title km-bold" />
-                <ui:Label text="#menu.subtitle" class="brand-subtitle" />
+                <ui:VisualElement class="brand-row" picking-mode="Ignore">
+                    <ui:VisualElement class="brand-cart" picking-mode="Ignore" />
+                    <ui:VisualElement class="brand-text" picking-mode="Ignore">
+                        <ui:VisualElement class="brand-wordmark" picking-mode="Ignore">
+                            <ui:Label text="Kurdi" class="brand-title km-bold" picking-mode="Ignore" />
+                            <ui:Label text="Mart" class="brand-title brand-title--accent km-bold" picking-mode="Ignore" />
+                        </ui:VisualElement>
+                        <ui:Label text="#menu.subtitle" class="brand-subtitle km-bold" picking-mode="Ignore" />
+                    </ui:VisualElement>
+                </ui:VisualElement>
                 <ui:VisualElement class="menu-buttons">
-                    <ui:Button name="playButton" text="#menu.play" class="km-button km-button--primary km-bold" />
-                    <ui:Button name="profileButton" text="#menu.profile" class="km-button" />
-                    <ui:Button name="leaderboardButton" text="#menu.leaderboards" class="km-button" />
-                    <ui:Button name="settingsButton" text="#menu.settings" class="km-button" />
-                    <ui:Button name="quitButton" text="#menu.quit" class="km-button km-button--ghost" />
+                    <ui:Button name="playButton" class="menu-button menu-button--play">
+                        <ui:VisualElement class="menu-button__icon menu-icon--play" picking-mode="Ignore" />
+                        <ui:Label text="#menu.play" class="menu-button__label km-bold" picking-mode="Ignore" />
+                    </ui:Button>
+                    <ui:Button name="profileButton" class="menu-button">
+                        <ui:VisualElement class="menu-button__icon menu-icon--profile" picking-mode="Ignore" />
+                        <ui:Label text="#menu.profile" class="menu-button__label km-bold" picking-mode="Ignore" />
+                    </ui:Button>
+                    <ui:Button name="leaderboardButton" class="menu-button">
+                        <ui:VisualElement class="menu-button__icon menu-icon--trophy" picking-mode="Ignore" />
+                        <ui:Label text="#menu.leaderboards" class="menu-button__label km-bold" picking-mode="Ignore" />
+                    </ui:Button>
+                    <ui:Button name="settingsButton" class="menu-button">
+                        <ui:VisualElement class="menu-button__icon menu-icon--settings" picking-mode="Ignore" />
+                        <ui:Label text="#menu.settings" class="menu-button__label km-bold" picking-mode="Ignore" />
+                    </ui:Button>
+                    <ui:Button name="quitButton" class="menu-button menu-button--quit">
+                        <ui:VisualElement class="menu-button__icon menu-icon--exit" picking-mode="Ignore" />
+                        <ui:Label text="#menu.quit" class="menu-button__label km-bold" picking-mode="Ignore" />
+                    </ui:Button>
                 </ui:VisualElement>
             </ui:VisualElement>
-            <ui:VisualElement class="main-right" picking-mode="Ignore">
-                <ui:VisualElement class="shopfront" picking-mode="Ignore">
-                    <ui:VisualElement class="shopfront__sign" picking-mode="Ignore">
-                        <ui:Label text="#menu.title" class="shopfront__sign-text km-bold" picking-mode="Ignore" />
-                    </ui:VisualElement>
-                    <ui:VisualElement class="shopfront__awning" picking-mode="Ignore">
-                        <ui:VisualElement class="shopfront__flap" picking-mode="Ignore" />
-                        <ui:VisualElement class="shopfront__flap shopfront__flap--alt" picking-mode="Ignore" />
-                        <ui:VisualElement class="shopfront__flap" picking-mode="Ignore" />
-                        <ui:VisualElement class="shopfront__flap shopfront__flap--alt" picking-mode="Ignore" />
-                        <ui:VisualElement class="shopfront__flap" picking-mode="Ignore" />
-                        <ui:VisualElement class="shopfront__flap shopfront__flap--alt" picking-mode="Ignore" />
-                        <ui:VisualElement class="shopfront__flap" picking-mode="Ignore" />
-                        <ui:VisualElement class="shopfront__flap shopfront__flap--alt" picking-mode="Ignore" />
-                    </ui:VisualElement>
-                    <ui:VisualElement class="shopfront__body" picking-mode="Ignore">
-                        <ui:VisualElement class="shopfront__window" picking-mode="Ignore">
-                            <ui:VisualElement class="shopfront__shelf" picking-mode="Ignore">
-                                <ui:VisualElement class="shopfront__item shopfront__item--a" picking-mode="Ignore" />
-                                <ui:VisualElement class="shopfront__item shopfront__item--b" picking-mode="Ignore" />
-                                <ui:VisualElement class="shopfront__item shopfront__item--c" picking-mode="Ignore" />
-                                <ui:VisualElement class="shopfront__item shopfront__item--a" picking-mode="Ignore" />
-                            </ui:VisualElement>
-                            <ui:VisualElement class="shopfront__shelf" picking-mode="Ignore">
-                                <ui:VisualElement class="shopfront__item shopfront__item--d" picking-mode="Ignore" />
-                                <ui:VisualElement class="shopfront__item shopfront__item--d" picking-mode="Ignore" />
-                                <ui:VisualElement class="shopfront__item shopfront__item--b" picking-mode="Ignore" />
-                                <ui:VisualElement class="shopfront__item shopfront__item--c" picking-mode="Ignore" />
-                            </ui:VisualElement>
-                        </ui:VisualElement>
-                        <ui:VisualElement class="shopfront__door" picking-mode="Ignore">
-                            <ui:VisualElement class="shopfront__door-pane" picking-mode="Ignore" />
-                            <ui:VisualElement class="shopfront__door-pane" picking-mode="Ignore" />
-                        </ui:VisualElement>
-                        <ui:VisualElement class="shopfront__window" picking-mode="Ignore">
-                            <ui:VisualElement class="shopfront__shelf" picking-mode="Ignore">
-                                <ui:VisualElement class="shopfront__item shopfront__item--c" picking-mode="Ignore" />
-                                <ui:VisualElement class="shopfront__item shopfront__item--a" picking-mode="Ignore" />
-                                <ui:VisualElement class="shopfront__item shopfront__item--a" picking-mode="Ignore" />
-                                <ui:VisualElement class="shopfront__item shopfront__item--b" picking-mode="Ignore" />
-                            </ui:VisualElement>
-                            <ui:VisualElement class="shopfront__shelf" picking-mode="Ignore">
-                                <ui:VisualElement class="shopfront__item shopfront__item--b" picking-mode="Ignore" />
-                                <ui:VisualElement class="shopfront__item shopfront__item--d" picking-mode="Ignore" />
-                                <ui:VisualElement class="shopfront__item shopfront__item--c" picking-mode="Ignore" />
-                                <ui:VisualElement class="shopfront__item shopfront__item--d" picking-mode="Ignore" />
-                            </ui:VisualElement>
-                        </ui:VisualElement>
-                    </ui:VisualElement>
-                    <ui:VisualElement class="shopfront__base" picking-mode="Ignore" />
-                </ui:VisualElement>
-            </ui:VisualElement>
+            <!-- Language pills (filled in code from the available languages). -->
+            <ui:VisualElement name="languagePills" class="language-pills" />
             <ui:Button name="profileChip" class="profile-chip">
                 <ui:VisualElement name="chipLogo" class="profile-chip__logo" picking-mode="Ignore" />
                 <ui:VisualElement class="profile-chip__text" picking-mode="Ignore">

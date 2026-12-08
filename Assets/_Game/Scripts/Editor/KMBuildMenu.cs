@@ -65,6 +65,7 @@ namespace KurdiMart.EditorTools
                 Progress("Player and customers", 0.45f);
                 var player = KMSceneBuilder.BuildPlayer();
                 var customer = KMSceneBuilder.BuildCustomer();
+                KMNpcBuilder.AssignToPrefab(KMNpcBuilder.Build());
 
                 Progress("Network prefabs", 0.5f);
                 var networked = new List<GameObject> { player, customer };

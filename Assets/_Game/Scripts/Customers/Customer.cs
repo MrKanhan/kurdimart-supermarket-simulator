@@ -1,6 +1,11 @@
+using System;
 using System.Collections;
 using System.Collections.Generic;
+using System.Threading;
+using System.Threading.Tasks;
 using KurdiMart.Checkout;
+using KurdiMart.Core;
+using KurdiMart.Dialogue;
 using KurdiMart.Economy;
 using KurdiMart.Interaction;
 using KurdiMart.Inventory;
@@ -25,21 +30,32 @@ namespace KurdiMart.Customers
     }
 
     /// <summary>
-    /// A shopper. The host runs the brain (NavMesh walking, shopping list, price checks, queueing,
-    /// paying); other devices see the synced position, a speech bubble and the emotion.
-    /// Phase 3 replaces the pre-written bubble lines with AI dialogue.
+    /// A shopper with a generated personality. The host runs the brain (NavMesh walking, shopping
+    /// list, price checks, queueing, paying) and asks the AI (Cloud Code proxy) how the customer
+    /// reacts; pre-written lines are used when the AI is off or busy. Every device sees the speech
+    /// bubble, the emotion and the conversation.
     /// </summary>
     [RequireComponent(typeof(NavMeshAgent))]
     public sealed class Customer : NetworkBehaviour, IInteractable
     {
         const float k_BubbleSeconds = 4f;
         const float k_WalkTimeout = 40f;
+        const float k_TalkHoldSeconds = 30f;
+        const float k_SlowWarningShare = 0.6f;
+        const float k_AiReputationScale = 0.01f;
+        const long k_RobberyFine = 25000;
+        const long k_AssaultFine = 15000;
+        const int k_MaxPlayerText = 200;
 
         [SerializeField] WorldLabel m_Bubble;
         [SerializeField] CustomerLook m_Look;
+        [SerializeField] NpcPersonalityCatalog m_Personalities;
         [SerializeField] Vector2 m_PatienceSeconds = new Vector2(70f, 150f);
 
         static readonly List<Customer> s_All = new List<Customer>();
+
+        /// <summary>This device's player wants to talk to a customer (the HUD opens the chat panel).</summary>
+        public static event Action<Customer> ChatRequested;
 
         readonly NetworkVariable<int> m_AppearanceSeed = new NetworkVariable<int>();
         readonly NetworkVariable<CustomerEmotion> m_Emotion = new NetworkVariable<CustomerEmotion>();
@@ -47,32 +63,54 @@ namespace KurdiMart.Customers
         readonly NetworkVariable<int> m_BubbleProduct = new NetworkVariable<int>(-1);
         readonly NetworkVariable<long> m_BubbleAmount = new NetworkVariable<long>();
         readonly NetworkVariable<int> m_BubbleSerial = new NetworkVariable<int>();
+        readonly NetworkVariable<bool> m_Thinking = new NetworkVariable<bool>();
+        readonly NetworkVariable<bool> m_Leaving = new NetworkVariable<bool>();
 
         NavMeshAgent m_Agent;
         CustomerSpawner m_Spawner;
         CashRegister m_Register;
+        NpcProfile m_Profile;
         readonly List<ProductDefinition> m_ShoppingList = new List<ProductDefinition>();
         readonly List<(ProductDefinition product, long price)> m_Basket = new List<(ProductDefinition, long)>();
+        readonly List<AiChatMessage> m_History = new List<AiChatMessage>();
         System.Random m_Random;
+        CancellationTokenSource m_Cancel;
         float m_Patience;
         float m_BubbleTimer;
+        float m_TalkTimer;
         int m_ChangeMistakes;
         bool m_CheckoutDone;
         bool m_GaveUp;
+        bool m_ForceLeave;
+        bool m_SlowWarned;
+        bool m_Tipped;
+        bool m_Complained;
+        bool m_PoliceCalled;
         float m_Satisfaction;
+        long m_PaidTotal;
 
         public static int ActiveCount => s_All.Count;
         public static IReadOnlyList<Customer> All => s_All;
 
         public CustomerEmotion Emotion => m_Emotion.Value;
+        public bool IsThinking => m_Thinking.Value;
+        public bool IsLeaving => m_Leaving.Value;
+
+        /// <summary>Name, age, mood and personality, the same on every device.</summary>
+        public NpcProfile Profile => m_Profile ?? (m_Profile = NpcProfile.Create(m_AppearanceSeed.Value));
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-        static void ResetStatics() => s_All.Clear();
+        static void ResetStatics()
+        {
+            s_All.Clear();
+            ChatRequested = null;
+        }
 
         void Awake()
         {
             m_Agent = GetComponent<NavMeshAgent>();
             m_Agent.enabled = false;
+            NpcPersonalityCatalog.Register(m_Personalities);
         }
 
         public override void OnNetworkSpawn()
@@ -80,6 +118,8 @@ namespace KurdiMart.Customers
             s_All.Add(this);
             m_BubbleSerial.OnValueChanged += OnBubbleChanged;
             m_Emotion.OnValueChanged += OnEmotionChanged;
+            m_AppearanceSeed.OnValueChanged += OnSeedChanged;
+            m_Thinking.OnValueChanged += OnThinkingChanged;
             if (m_Look != null)
                 m_Look.Apply(m_AppearanceSeed.Value);
             OnEmotionChanged(default, m_Emotion.Value);
@@ -92,6 +132,10 @@ namespace KurdiMart.Customers
             s_All.Remove(this);
             m_BubbleSerial.OnValueChanged -= OnBubbleChanged;
             m_Emotion.OnValueChanged -= OnEmotionChanged;
+            m_AppearanceSeed.OnValueChanged -= OnSeedChanged;
+            m_Thinking.OnValueChanged -= OnThinkingChanged;
+            NpcChatLog.Forget(NetworkObjectId);
+            CancelAi();
             if (IsServer && m_Register != null)
                 m_Register.ServerLeaveQueue(this);
         }
@@ -99,7 +143,17 @@ namespace KurdiMart.Customers
         public override void OnDestroy()
         {
             s_All.Remove(this);
+            CancelAi();
             base.OnDestroy();
+        }
+
+        void CancelAi()
+        {
+            if (m_Cancel == null)
+                return;
+            m_Cancel.Cancel();
+            m_Cancel.Dispose();
+            m_Cancel = null;
         }
 
         /// <summary>Host: called right after spawning.</summary>
@@ -108,13 +162,22 @@ namespace KurdiMart.Customers
             m_Spawner = spawner;
             m_Random = new System.Random(seed);
             m_AppearanceSeed.Value = seed;
+            m_Profile = NpcProfile.Create(seed);
             if (m_Look != null)
                 m_Look.Apply(seed);
-            m_Patience = Mathf.Lerp(m_PatienceSeconds.x, m_PatienceSeconds.y, (float)m_Random.NextDouble());
+            m_Patience = Mathf.Lerp(m_PatienceSeconds.x, m_PatienceSeconds.y, (float)m_Random.NextDouble()) * m_Profile.PatienceFactor;
             m_Satisfaction = 0f;
+            m_Cancel = new CancellationTokenSource();
             m_Agent.enabled = true;
             m_Agent.Warp(transform.position);
             StartCoroutine(Run());
+        }
+
+        void OnSeedChanged(int previous, int current)
+        {
+            m_Profile = null;
+            if (m_Look != null)
+                m_Look.Apply(current);
         }
 
         void Update()
@@ -123,24 +186,339 @@ namespace KurdiMart.Customers
             {
                 m_BubbleTimer -= Time.deltaTime;
                 if (m_BubbleTimer <= 0f && m_Bubble != null)
-                    m_Bubble.SetText(string.Empty);
+                    m_Bubble.SetText(m_Thinking.Value ? "…" : string.Empty);
+            }
+
+            if (IsServer && m_TalkTimer > 0f)
+            {
+                m_TalkTimer -= Time.deltaTime;
+                // Stand still and face the shopkeeper while being talked to.
+                if (m_Agent.enabled && m_Agent.isOnNavMesh)
+                    m_Agent.isStopped = m_TalkTimer > 0f;
             }
         }
 
-        // ---------- IInteractable: say hello (Phase 3 opens the chat here) ----------
+        bool Talking => m_TalkTimer > 0f;
 
-        public bool CanInteract(PlayerInteractor interactor) => interactor.HeldBox == null;
+        // ---------- IInteractable: talk ----------
+
+        public bool CanInteract(PlayerInteractor interactor) => interactor.HeldBox == null && !m_Leaving.Value;
 
         public string GetPrompt(PlayerInteractor interactor) => Loc.Get("prompt.talk");
 
-        public void Interact(PlayerInteractor interactor) => GreetRpc();
+        public void Interact(PlayerInteractor interactor)
+        {
+            ChatRequested?.Invoke(this);
+            StartTalkingRpc(interactor.transform.position);
+        }
+
+        /// <summary>A player opened the chat: the customer stops and turns to them for a while.</summary>
+        [Rpc(SendTo.Server)]
+        void StartTalkingRpc(Vector3 playerPosition)
+        {
+            m_TalkTimer = k_TalkHoldSeconds;
+            FaceTowards(playerPosition);
+        }
+
+        /// <summary>A player closed the chat panel.</summary>
+        public void RequestStopTalking() => StopTalkingRpc();
 
         [Rpc(SendTo.Server)]
-        void GreetRpc() => ServerSay(Pick("bubble.hello_1", "bubble.hello_2", "bubble.hello_3"), null, 0, CustomerEmotion.Happy);
+        void StopTalkingRpc() => m_TalkTimer = Mathf.Min(m_TalkTimer, 1.5f);
+
+        /// <summary>Sends what the player typed (or a quick-chat button) to the customer.</summary>
+        public void RequestPlayerChat(string text, QuickChat quick, string playerName, string language)
+        {
+            text = (text ?? string.Empty).Trim();
+            if (text.Length > k_MaxPlayerText)
+                text = text.Substring(0, k_MaxPlayerText);
+            if (text.Length == 0 && quick == QuickChat.None)
+                return;
+            PlayerChatRpc(text, quick, playerName ?? string.Empty, language ?? Loc.CurrentCode);
+        }
+
+        [Rpc(SendTo.Server)]
+        void PlayerChatRpc(string text, QuickChat quick, string playerName, string language)
+        {
+            if (m_Leaving.Value && quick != QuickChat.None)
+                return;
+            if (text.Length > k_MaxPlayerText)
+                text = text.Substring(0, k_MaxPlayerText);
+            if (playerName.Length > 20)
+                playerName = playerName.Substring(0, 20);
+            m_TalkTimer = k_TalkHoldSeconds;
+
+            PlayerLineRpc(text, quick, playerName);
+            var message = text.Length > 0 ? text : quick.ToString();
+            m_History.Add(new AiChatMessage { Role = "player", Text = message });
+            TrimHistory();
+
+            var e = FallbackLines.EventFor(quick);
+            switch (e)
+            {
+                case NpcEvent.Shoved:
+                    StoreState.Instance?.ServerAddReputation(-0.12f);
+                    m_Satisfaction -= 3f;
+                    break;
+                case NpcEvent.RobberyAttempt:
+                    StoreState.Instance?.ServerAddReputation(-0.2f);
+                    m_Satisfaction -= 4f;
+                    break;
+                case NpcEvent.Insulted:
+                    StoreState.Instance?.ServerAddReputation(-0.05f);
+                    m_Satisfaction -= 2f;
+                    break;
+            }
+            ServerReact(e, null, 0, quick, text, playerName, language, NpcDialogueService.Priority.Conversation);
+        }
+
+        /// <summary>Shows the player's line in everyone's chat log.</summary>
+        [Rpc(SendTo.ClientsAndHost)]
+        void PlayerLineRpc(string text, QuickChat quick, string playerName)
+        {
+            var shown = text.Length > 0 ? text : Loc.Format(FallbackLines.QuickKey(quick), Money.Format(CurrentTotal()));
+            if (quick == QuickChat.Shove || quick == QuickChat.Rob)
+                shown = "*" + Loc.Get(FallbackLines.QuickKey(quick)) + "*";
+            NpcChatLog.Add(new ChatLine(NetworkObjectId, false, playerName, shown, CustomerEmotion.Neutral, false));
+        }
+
+        /// <summary>The total on the register this customer is paying at (0 when not at a register).</summary>
+        public long CurrentTotal()
+        {
+            CashRegister best = null;
+            var bestDistance = 4f;
+            foreach (var register in CashRegister.All)
+            {
+                if (register == null || register.Stage == CheckoutStage.Idle)
+                    continue;
+                var distance = Vector3.Distance(register.QueueStart.position, transform.position);
+                if (distance < bestDistance)
+                {
+                    bestDistance = distance;
+                    best = register;
+                }
+            }
+            return best != null ? best.Total : 0;
+        }
+
+        void TrimHistory()
+        {
+            while (m_History.Count > 6)
+                m_History.RemoveAt(0);
+        }
+
+        // ---------- reactions: AI first, pre-written lines as fallback (host) ----------
+
+        /// <summary>
+        /// Host: the customer reacts to a situation. The AI is asked when the budget allows;
+        /// otherwise, or when it fails, a pre-written line is shown. {1} of a pre-written line shows
+        /// <paramref name="amount"/> (the price, or the missing change).
+        /// </summary>
+        void ServerReact(NpcEvent e, ProductDefinition product, long amount, QuickChat quick = QuickChat.None,
+            string playerText = null, string playerName = null, string language = null,
+            NpcDialogueService.Priority priority = NpcDialogueService.Priority.Important)
+        {
+            if (!IsServer)
+                return;
+            var lang = string.IsNullOrEmpty(language) ? Loc.CurrentCode : language;
+            if (!string.IsNullOrEmpty(playerText))
+                lang = LanguageDetector.Detect(playerText, lang);
+
+            if (!NpcDialogueService.TryReserve(priority))
+            {
+                SayFallback(e, quick, product, amount);
+                return;
+            }
+
+            var store = StoreState.Instance;
+            var price = product != null ? (store != null ? store.GetPrice(product) : product.MarketPrice) : 0;
+            var playerLine = playerText;
+            if (string.IsNullOrEmpty(playerLine) && quick != QuickChat.None && e == NpcEvent.Chat)
+                playerLine = QuickForPrompt(quick);
+            var history = new List<AiChatMessage>(m_History);
+            // The player's newest line goes in PlayerMessage, not twice.
+            if (history.Count > 0 && history[history.Count - 1].Role == "player" && !string.IsNullOrEmpty(playerLine))
+                history.RemoveAt(history.Count - 1);
+
+            var request = NpcDialogueService.BuildRequest(Profile, e, lang,
+                string.IsNullOrEmpty(playerName) ? GameSettings.PlayerName : playerName,
+                playerLine, product != null ? product.DisplayName : string.Empty,
+                price, product != null ? product.MarketPrice : 0, amount, history);
+            _ = ReactWithAiAsync(request, e, quick, product, amount);
+        }
+
+        /// <summary>What a quick-chat button means, in English for the prompt.</summary>
+        string QuickForPrompt(QuickChat quick)
+        {
+            switch (quick)
+            {
+                case QuickChat.Hello: return "Hello! Welcome to my store.";
+                case QuickChat.NeedBag: return "Do you need a bag?";
+                case QuickChat.PriceTotal: return $"That's {Money.Number(CurrentTotal())} IQD.";
+                case QuickChat.OutOfStock: return "Sorry, we're out of that.";
+                case QuickChat.ThankYou: return "Thank you, come again!";
+                default: return string.Empty;
+            }
+        }
+
+        async Task ReactWithAiAsync(AiChatRequest request, NpcEvent e, QuickChat quick, ProductDefinition product, long amount)
+        {
+            m_Thinking.Value = true;
+            AiChatResponse reply = null;
+            try
+            {
+                reply = await AiChatClient.ChatAsync(request, m_Cancel != null ? m_Cancel.Token : CancellationToken.None);
+            }
+            catch (Exception exception)
+            {
+                Debug.LogWarning($"[Customer] AI reply failed: {exception.Message}");
+            }
+            finally
+            {
+                NpcDialogueService.Release();
+            }
+
+            if (this == null || !IsSpawned)
+                return;
+            m_Thinking.Value = false;
+            if (reply == null)
+            {
+                SayFallback(e, quick, product, amount);
+                return;
+            }
+
+            m_History.Add(new AiChatMessage { Role = "npc", Text = reply.Reply });
+            TrimHistory();
+            var emotion = ParseEmotion(reply.Emotion);
+            m_Emotion.Value = emotion;
+            NpcLineRpc(reply.Reply, emotion, true);
+            ApplyAiReaction(e, NpcEventNames.ParseAction(reply.Action), reply.ReputationDelta);
+        }
+
+        void SayFallback(NpcEvent e, QuickChat quick, ProductDefinition product, long amount)
+        {
+            if (quick == QuickChat.PriceTotal && amount == 0)
+                amount = CurrentTotal();
+            var key = FallbackLines.Pick(e, quick, GameSettings.Roast, m_Random ?? new System.Random());
+            ServerSay(key, product, amount, FallbackLines.EmotionFor(e, quick));
+            m_History.Add(new AiChatMessage { Role = "npc", Text = Loc.Format(key, product != null ? product.DisplayName : string.Empty, Money.Format(amount)) });
+            TrimHistory();
+            ApplyFallbackReaction(e);
+        }
+
+        static CustomerEmotion ParseEmotion(string emotion)
+        {
+            switch (emotion)
+            {
+                case "happy": return CustomerEmotion.Happy;
+                case "angry": return CustomerEmotion.Angry;
+                case "laughing": return CustomerEmotion.Laughing;
+                case "confused": return CustomerEmotion.Confused;
+                default: return CustomerEmotion.Neutral;
+            }
+        }
+
+        /// <summary>Host: what the AI decided the customer does.</summary>
+        void ApplyAiReaction(NpcEvent e, NpcAction action, int reputationDelta)
+        {
+            var store = StoreState.Instance;
+            store?.ServerAddReputation(reputationDelta * k_AiReputationScale);
+            m_Satisfaction += reputationDelta * 0.25f;
+
+            switch (action)
+            {
+                case NpcAction.LeaveStore:
+                    ServerForceLeave();
+                    break;
+                case NpcAction.CallSecurity:
+                    if (e == NpcEvent.Shoved || e == NpcEvent.RobberyAttempt)
+                        CallPolice(e == NpcEvent.RobberyAttempt ? k_RobberyFine : k_AssaultFine);
+                    ServerForceLeave();
+                    break;
+                case NpcAction.Tip:
+                    TryTip();
+                    break;
+                case NpcAction.Complain:
+                    if (!m_Complained && store != null)
+                    {
+                        m_Complained = true;
+                        store.ServerAddReputation(-0.02f);
+                        store.ServerBroadcast("npc.toast_bad_review", 0);
+                    }
+                    break;
+            }
+
+            // Pushing or robbing someone always ends the visit, whatever the AI said.
+            if (e == NpcEvent.Shoved || e == NpcEvent.RobberyAttempt)
+            {
+                if (e == NpcEvent.RobberyAttempt)
+                    CallPolice(k_RobberyFine);
+                ServerForceLeave();
+            }
+        }
+
+        /// <summary>Host: the same consequences in pre-written mode.</summary>
+        void ApplyFallbackReaction(NpcEvent e)
+        {
+            switch (e)
+            {
+                case NpcEvent.Shoved:
+                    if (m_Random != null && m_Random.NextDouble() < 0.4)
+                        CallPolice(k_AssaultFine);
+                    ServerForceLeave();
+                    break;
+                case NpcEvent.RobberyAttempt:
+                    CallPolice(k_RobberyFine);
+                    ServerForceLeave();
+                    break;
+                case NpcEvent.Insulted:
+                    ServerForceLeave();
+                    break;
+                case NpcEvent.GoodService:
+                    if (m_Random != null && Profile.Personality != null && m_Random.NextDouble() < Profile.Personality.TipChance)
+                        TryTip();
+                    break;
+            }
+        }
+
+        void CallPolice(long fine)
+        {
+            if (m_PoliceCalled)
+                return;
+            m_PoliceCalled = true;
+            var store = StoreState.Instance;
+            if (store == null)
+                return;
+            store.ServerAddFine(fine);
+            store.ServerAddReputation(-0.1f);
+            store.ServerBroadcast("npc.toast_police", (int)fine);
+        }
+
+        void TryTip()
+        {
+            if (m_Tipped || !m_CheckoutDone || m_PaidTotal <= 0)
+                return;
+            m_Tipped = true;
+            var tip = Math.Max(Money.Step, Math.Min(5000, Money.RoundToStep(m_PaidTotal / 20)));
+            var store = StoreState.Instance;
+            store?.ServerAddTip(tip);
+            store?.ServerBroadcast("npc.toast_tip", (int)tip);
+        }
+
+        /// <summary>Host: the customer walks out now (fed up, insulted, pushed...).</summary>
+        void ServerForceLeave()
+        {
+            if (m_CheckoutDone)
+                return;
+            m_ForceLeave = true;
+            m_TalkTimer = 0f;
+            if (m_Agent.enabled && m_Agent.isOnNavMesh)
+                m_Agent.isStopped = false;
+        }
 
         // ---------- speech bubble ----------
 
-        /// <summary>Host: shows a localized line over the customer's head on every device.</summary>
+        /// <summary>Host: shows a localized pre-written line over the customer's head on every device.</summary>
         public void ServerSay(string key, ProductDefinition product, long amount, CustomerEmotion emotion)
         {
             if (!IsServer)
@@ -152,16 +530,42 @@ namespace KurdiMart.Customers
             m_BubbleSerial.Value++;
         }
 
+        /// <summary>An AI line, already in its language. Shown to every player.</summary>
+        [Rpc(SendTo.ClientsAndHost)]
+        void NpcLineRpc(string text, CustomerEmotion emotion, bool ai)
+        {
+            if (GameSettings.ProfanityFilter)
+                text = ProfanityFilter.Mask(text);
+            SetBubble(text);
+            NpcChatLog.Add(new ChatLine(NetworkObjectId, true, Profile.DisplayName, text, emotion, ai));
+        }
+
         void OnBubbleChanged(int previous, int current) => ShowBubble();
 
         void ShowBubble()
         {
-            if (m_Bubble == null)
-                return;
             var product = ProductCatalog.Get(m_BubbleProduct.Value);
             var text = Loc.Format(m_BubbleKey.Value.ToString(), product != null ? product.DisplayName : string.Empty, Money.Format(m_BubbleAmount.Value));
+            SetBubble(text);
+            NpcChatLog.Add(new ChatLine(NetworkObjectId, true, Profile.DisplayName, text, m_Emotion.Value, false));
+        }
+
+        void SetBubble(string text)
+        {
+            if (m_Bubble == null)
+                return;
             m_Bubble.SetText(text);
-            m_BubbleTimer = k_BubbleSeconds;
+            // Longer AI lines stay up longer.
+            m_BubbleTimer = Mathf.Clamp(2.5f + text.Length / 14f, k_BubbleSeconds, 10f);
+        }
+
+        void OnThinkingChanged(bool previous, bool current)
+        {
+            NpcChatLog.SetThinking(NetworkObjectId, current);
+            if (current && m_Bubble != null && m_BubbleTimer <= 0f)
+                m_Bubble.SetText("…");
+            else if (!current && m_Bubble != null && m_BubbleTimer <= 0f)
+                m_Bubble.SetText(string.Empty);
         }
 
         void OnEmotionChanged(CustomerEmotion previous, CustomerEmotion current)
@@ -169,8 +573,6 @@ namespace KurdiMart.Customers
             if (m_Look != null)
                 m_Look.SetEmotion(current);
         }
-
-        string Pick(params string[] keys) => keys[(m_Random ?? new System.Random()).Next(keys.Length)];
 
         // ---------- the shopping trip (host) ----------
 
@@ -182,7 +584,7 @@ namespace KurdiMart.Customers
             BuildShoppingList();
             if (m_ShoppingList.Count == 0)
             {
-                ServerSay("bubble.empty_store", null, 0, CustomerEmotion.Confused);
+                ServerReact(NpcEvent.EmptyStore, null, 0, priority: NpcDialogueService.Priority.Minor);
                 StoreState.Instance?.ServerAddReputation(-0.03f);
                 StoreState.Instance?.ServerCustomerLost();
                 yield return Wander(4f);
@@ -191,7 +593,18 @@ namespace KurdiMart.Customers
             }
 
             foreach (var wanted in m_ShoppingList)
+            {
+                if (m_ForceLeave)
+                    break;
                 yield return Shop(wanted);
+            }
+
+            if (m_ForceLeave)
+            {
+                Abandon();
+                yield return Leave();
+                yield break;
+            }
 
             if (m_Basket.Count == 0)
             {
@@ -202,7 +615,21 @@ namespace KurdiMart.Customers
             }
 
             yield return Checkout();
+            if (m_ForceLeave && !m_CheckoutDone && !m_GaveUp)
+                Abandon();
             yield return Leave();
+        }
+
+        /// <summary>Walks out without paying: the basket goes back to the shelves.</summary>
+        void Abandon()
+        {
+            if (m_GaveUp)
+                return;
+            m_GaveUp = true;
+            StoreState.Instance?.ServerCustomerLost();
+            if (m_Register != null)
+                m_Register.ServerLeaveQueue(this);
+            ReturnBasket();
         }
 
         void BuildShoppingList()
@@ -258,13 +685,15 @@ namespace KurdiMart.Customers
             var section = FindSection(wanted);
             if (section == null)
             {
-                ServerSay("bubble.not_found", wanted, 0, CustomerEmotion.Confused);
+                ServerReact(NpcEvent.NotFound, wanted, 0, priority: NpcDialogueService.Priority.Minor);
                 StoreState.Instance?.ServerAddReputation(-0.015f);
                 yield return Wait(1.5f);
                 yield break;
             }
 
             yield return WalkTo(section.StandPoint);
+            if (m_ForceLeave)
+                yield break;
             FaceTowards(section.transform.position);
             yield return Wait(0.8f + (float)m_Random.NextDouble() * 1.5f);
 
@@ -274,7 +703,7 @@ namespace KurdiMart.Customers
                 section = FindSection(wanted);
                 if (section == null)
                 {
-                    ServerSay("bubble.sold_out", wanted, 0, CustomerEmotion.Confused);
+                    ServerReact(NpcEvent.SoldOut, wanted, 0, priority: NpcDialogueService.Priority.Minor);
                     yield break;
                 }
                 yield return WalkTo(section.StandPoint);
@@ -287,15 +716,17 @@ namespace KurdiMart.Customers
 
             if (ratio > 1.5f)
             {
-                ServerSay(Pick("bubble.too_expensive_1", "bubble.too_expensive_2", "bubble.too_expensive_3"), wanted, price, CustomerEmotion.Angry);
+                ServerReact(NpcEvent.Overpriced, wanted, price);
                 store?.ServerAddReputation(-0.04f);
                 m_Satisfaction -= 1f;
-                yield return Wait(2f);
+                yield return Wait(2.5f);
                 yield break;
             }
-            if (ratio > 1.05f && m_Random.NextDouble() > 1.0 - (ratio - 1.05f) / 0.45f * 0.9f)
+            // Hot-tempered customers notice a high price sooner.
+            var tolerance = Mathf.Lerp(0.95f, 0.75f, Profile.Temper);
+            if (ratio > 1.05f && m_Random.NextDouble() > 1.0 - (ratio - 1.05f) / 0.45f * tolerance)
             {
-                ServerSay("bubble.bit_expensive", wanted, price, CustomerEmotion.Confused);
+                ServerReact(NpcEvent.SlightlyExpensive, wanted, price, priority: NpcDialogueService.Priority.Minor);
                 store?.ServerAddReputation(-0.015f);
                 m_Satisfaction -= 0.5f;
                 yield return Wait(1.5f);
@@ -315,7 +746,7 @@ namespace KurdiMart.Customers
 
             if (ratio <= 0.85f)
             {
-                ServerSay("bubble.cheap", wanted, price, CustomerEmotion.Happy);
+                ServerReact(NpcEvent.Cheap, wanted, price, priority: NpcDialogueService.Priority.Minor);
                 m_Satisfaction += 0.5f;
             }
         }
@@ -343,7 +774,7 @@ namespace KurdiMart.Customers
             m_Register = CashRegister.ServerPickShortestQueue();
             if (m_Register == null)
             {
-                ServerSay("bubble.no_register", null, 0, CustomerEmotion.Angry);
+                ServerReact(NpcEvent.NoRegister, null, 0);
                 ReturnBasket();
                 StoreState.Instance?.ServerCustomerLost();
                 yield break;
@@ -354,16 +785,21 @@ namespace KurdiMart.Customers
             var lastIndex = -1;
             while (!m_Register.IsTurnOf(this))
             {
+                if (m_ForceLeave)
+                    yield break;
                 var index = m_Register.QueueIndexOf(this);
                 if (index != lastIndex)
                 {
                     lastIndex = index;
                     SetDestination(m_Register.QueuePosition(index));
                 }
-                waited += 0.25f;
+                // Time spent chatting with the shopkeeper does not count as waiting.
+                if (!Talking)
+                    waited += 0.25f;
+                WarnIfSlow(waited, m_Patience);
                 if (waited > m_Patience)
                 {
-                    GiveUp("bubble.queue_too_long");
+                    GiveUp();
                     yield break;
                 }
                 yield return new WaitForSeconds(0.25f);
@@ -379,25 +815,40 @@ namespace KurdiMart.Customers
             var timer = 0f;
             while (!m_CheckoutDone && !m_GaveUp)
             {
-                timer += Time.deltaTime;
+                if (m_ForceLeave)
+                {
+                    Abandon();
+                    yield break;
+                }
+                if (!Talking)
+                    timer += Time.deltaTime;
+                WarnIfSlow(timer, checkoutPatience);
                 if (timer > checkoutPatience)
                 {
-                    GiveUp("bubble.too_slow");
+                    GiveUp();
                     yield break;
                 }
                 yield return null;
             }
         }
 
-        void GiveUp(string key)
+        /// <summary>Once per visit, a customer complains when the wait gets long.</summary>
+        void WarnIfSlow(float waited, float patience)
         {
-            m_GaveUp = true;
-            ServerSay(key, null, 0, CustomerEmotion.Angry);
+            if (m_SlowWarned || waited < patience * k_SlowWarningShare)
+                return;
+            m_SlowWarned = true;
+            m_Satisfaction -= 0.5f;
+            ServerReact(NpcEvent.SlowService, null, 0);
+        }
+
+        string Pick(params string[] keys) => keys[(m_Random ?? new System.Random()).Next(keys.Length)];
+
+        void GiveUp()
+        {
+            ServerReact(NpcEvent.GaveUpWaiting, null, 0);
             StoreState.Instance?.ServerAddReputation(-0.08f);
-            StoreState.Instance?.ServerCustomerLost();
-            if (m_Register != null)
-                m_Register.ServerLeaveQueue(this);
-            ReturnBasket();
+            Abandon();
         }
 
         /// <summary>Products the customer did not buy go back to the store's shelves when possible.</summary>
@@ -418,17 +869,20 @@ namespace KurdiMart.Customers
         public void ServerCheckoutDone(CheckoutResult result)
         {
             m_CheckoutDone = true;
+            m_PaidTotal = 0;
+            foreach (var (_, price) in m_Basket)
+                m_PaidTotal += price;
+
             var store = StoreState.Instance;
             if (result == CheckoutResult.TooMuchChange)
             {
-                ServerSay("bubble.too_much_change", null, 0, CustomerEmotion.Laughing);
+                ServerReact(NpcEvent.TooMuchChange, null, 0);
                 store?.ServerAddReputation(0.02f);
                 return;
             }
 
             var happy = m_Satisfaction >= 0f && m_ChangeMistakes == 0;
-            ServerSay(happy ? Pick("bubble.thanks_1", "bubble.thanks_2", "bubble.thanks_3") : "bubble.thanks_meh", null, 0,
-                happy ? CustomerEmotion.Happy : CustomerEmotion.Neutral);
+            ServerReact(happy ? NpcEvent.GoodService : NpcEvent.MehService, null, 0, priority: NpcDialogueService.Priority.Minor);
             store?.ServerAddReputation(happy ? 0.03f : 0.005f);
         }
 
@@ -436,14 +890,26 @@ namespace KurdiMart.Customers
         public void ServerChangeMistake(long missing)
         {
             m_ChangeMistakes++;
-            ServerSay(m_ChangeMistakes >= 2 ? "bubble.short_change_2" : "bubble.short_change_1", null, missing, CustomerEmotion.Angry);
+            m_Satisfaction -= 1f;
+            ServerReact(m_ChangeMistakes >= 2 ? NpcEvent.ShortChangeAgain : NpcEvent.ShortChange, null, missing);
         }
 
         IEnumerator Leave()
         {
+            m_Leaving.Value = true;
+            m_TalkTimer = 0f;
+            if (m_Agent.enabled && m_Agent.isOnNavMesh)
+                m_Agent.isStopped = false;
             yield return WalkTo(m_Spawner.EntranceInside.position);
             yield return WalkTo(m_Spawner.EntranceOutside.position);
             yield return WalkTo(m_Spawner.PickExit(m_Random).position);
+            // Let a last AI line arrive before disappearing.
+            var wait = 0f;
+            while (m_Thinking.Value && wait < 6f)
+            {
+                wait += Time.deltaTime;
+                yield return null;
+            }
             if (IsSpawned)
                 NetworkObject.Despawn();
         }
@@ -478,7 +944,11 @@ namespace KurdiMart.Customers
             var timer = 0f;
             while (m_Agent.pathPending || m_Agent.remainingDistance > m_Agent.stoppingDistance + 0.15f)
             {
-                timer += Time.deltaTime;
+                // Talking pauses the walk (and the stuck timer).
+                if (!Talking)
+                    timer += Time.deltaTime;
+                if (m_ForceLeave && !m_Leaving.Value)
+                    break;
                 if (timer > k_WalkTimeout)
                 {
                     // Stuck: jump to the target so the game never deadlocks.

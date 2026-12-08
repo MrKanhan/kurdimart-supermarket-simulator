@@ -289,6 +289,29 @@ namespace KurdiMart.Economy
             m_Today.Value = stats;
         }
 
+        /// <summary>Host: a happy customer left a tip (counted as income).</summary>
+        public void ServerAddTip(long amount)
+        {
+            if (!IsServer || amount <= 0)
+                return;
+            m_Money.Value += amount;
+            m_LifetimeRevenue += amount;
+            var stats = m_Today.Value;
+            stats.Revenue += amount;
+            m_Today.Value = stats;
+        }
+
+        /// <summary>Host: the police fined the store (a customer was pushed or robbed). Counted as a bill.</summary>
+        public void ServerAddFine(long amount)
+        {
+            if (!IsServer || amount <= 0)
+                return;
+            m_Money.Value -= amount;
+            var stats = m_Today.Value;
+            stats.Bills += amount;
+            m_Today.Value = stats;
+        }
+
         /// <summary>Host: a stock delivery arrived (for the profile stats and leaderboards).</summary>
         public void ServerAddBoxesReceived(int boxes)
         {

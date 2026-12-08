@@ -1,0 +1,315 @@
+/* NPC chat panel, chat feed and speech bubbles.
+   Card style from the KurdiMart mockup: dark-green header, white body, green pills, yellow action. */
+
+/* ---------- light card (shared with the restyled store panels) ---------- */
+
+.km-card {
+    background-color: #F7F9F6;
+    border-radius: 22px;
+    border-width: 3px;
+    border-color: var(--km-green-dark);
+    overflow: hidden;
+    color: var(--km-ink);
+}
+
+.km-card__header {
+    flex-direction: row;
+    align-items: center;
+    min-height: 84px;
+    padding: 10px 16px 10px 20px;
+    background-color: var(--km-green-dark);
+    color: #FFFFFF;
+}
+
+.km-root .km-icon-button {
+    width: 56px;
+    height: 56px;
+    min-height: 56px;
+    margin: 0 0 0 8px;
+    padding: 0;
+    border-width: 0;
+    border-radius: 14px;
+    -unity-background-scale-mode: scale-to-fit;
+    transition-property: scale, background-color;
+    transition-duration: 0.08s;
+}
+
+.km-root .km-icon-button:active {
+    scale: 0.94 0.94;
+}
+
+/* ---------- chat overlay: a panel on the right, the customer stays visible ---------- */
+
+.chat-overlay {
+    background-color: rgba(0, 0, 0, 0);
+    align-items: flex-end;
+    justify-content: center;
+    padding-right: 28px;
+}
+
+.chat-panel {
+    width: 760px;
+    max-width: 62%;
+    height: 86%;
+}
+
+.chat-avatar {
+    width: 60px;
+    height: 60px;
+    border-radius: 30px;
+    margin-right: 14px;
+    background-color: #E9ECEF;
+    color: var(--km-green-dark);
+    font-size: 30px;
+    -unity-text-align: middle-center;
+    border-width: 3px;
+    border-color: #FFFFFF;
+}
+
+.chat-avatar--happy { background-color: #B2F2BB; }
+.chat-avatar--angry { background-color: #FFA8A8; }
+.chat-avatar--confused { background-color: #FFE066; }
+.chat-avatar--laughing { background-color: #A5D8FF; }
+
+.chat-header__text {
+    flex-grow: 1;
+    flex-shrink: 1;
+}
+
+.chat-header__name {
+    font-size: 30px;
+    color: #FFFFFF;
+}
+
+.chat-header__info {
+    font-size: 19px;
+    color: rgba(255, 255, 255, 0.78);
+}
+
+.chat-ai-badge {
+    padding: 4px 14px;
+    border-radius: 12px;
+    background-color: var(--km-yellow);
+    color: var(--km-ink);
+    font-size: 18px;
+}
+
+.chat-ai-badge--off {
+    background-color: rgba(255, 255, 255, 0.18);
+    color: #FFFFFF;
+}
+
+.km-root .chat-close {
+    background-color: rgba(255, 255, 255, 0.14);
+    background-image: url("/Assets/_Game/Art/UI/icon_exit.png");
+    -unity-background-image-tint-color: #FFFFFF;
+    background-size: 60% 60%;
+}
+
+.km-root .chat-close:hover {
+    background-color: rgba(255, 255, 255, 0.28);
+}
+
+/* ---------- messages ---------- */
+
+.chat-messages {
+    flex-grow: 1;
+    padding: 14px 18px 6px 18px;
+}
+
+.chat-row {
+    flex-direction: row;
+    margin: 6px 0;
+}
+
+.chat-row--npc {
+    justify-content: flex-start;
+}
+
+.chat-row--player {
+    justify-content: flex-end;
+}
+
+.chat-bubble {
+    max-width: 82%;
+    padding: 10px 16px 12px 16px;
+    border-radius: 18px;
+}
+
+.chat-bubble--npc {
+    background-color: #FFFFFF;
+    border-width: 2px;
+    border-color: #DDE5DD;
+    border-bottom-left-radius: 4px;
+}
+
+.chat-bubble--angry {
+    border-color: #FF8787;
+    background-color: #FFF5F5;
+}
+
+.chat-bubble--player {
+    background-color: var(--km-green);
+    border-bottom-right-radius: 4px;
+}
+
+.chat-bubble__speaker {
+    font-size: 17px;
+    color: var(--km-green);
+    margin-bottom: 2px;
+}
+
+.chat-bubble--player .chat-bubble__speaker {
+    color: rgba(255, 255, 255, 0.85);
+}
+
+.chat-bubble__text {
+    font-size: 23px;
+    white-space: normal;
+    color: var(--km-ink);
+}
+
+.chat-bubble--player .chat-bubble__text {
+    color: #FFFFFF;
+}
+
+.chat-thinking {
+    margin: 0 22px 6px 22px;
+    font-size: 19px;
+    color: #6B7A70;
+    -unity-font-style: italic;
+}
+
+/* ---------- quick chat ---------- */
+
+.chat-quick {
+    flex-direction: row;
+    flex-wrap: wrap;
+    padding: 8px 14px 4px 14px;
+    border-top-width: 2px;
+    border-color: #E3E9E3;
+    background-color: #FFFFFF;
+}
+
+.km-root .chat-quick__button {
+    min-height: 46px;
+    margin: 4px;
+    padding: 4px 16px;
+    border-width: 0;
+    border-radius: 23px;
+    background-color: var(--km-green);
+    color: #FFFFFF;
+    font-size: 19px;
+    white-space: nowrap;
+}
+
+.km-root .chat-quick__button:hover {
+    background-color: var(--km-green-light);
+}
+
+.km-root .chat-quick__button--rude {
+    background-color: #C92A2A;
+}
+
+.km-root .chat-quick__button--rude:hover {
+    background-color: #E03131;
+}
+
+.km-root .chat-quick__button:disabled {
+    opacity: 0.4;
+}
+
+/* ---------- input ---------- */
+
+.chat-input-row {
+    flex-direction: row;
+    align-items: center;
+    padding: 8px 14px 14px 14px;
+    background-color: #FFFFFF;
+}
+
+.km-root .chat-input {
+    flex-grow: 1;
+    margin: 0;
+}
+
+.km-root .chat-input .unity-base-text-field__input {
+    min-height: 58px;
+    background-color: #F1F3F0;
+    border-color: #D5DDD5;
+    color: var(--km-ink);
+    font-size: 23px;
+    -unity-text-align: middle-left;
+}
+
+.km-root .chat-send {
+    width: 64px;
+    height: 58px;
+    min-height: 58px;
+    margin-left: 10px;
+    background-color: var(--km-yellow);
+    background-image: url("/Assets/_Game/Art/UI/icon_send.png");
+    -unity-background-image-tint-color: var(--km-ink);
+    background-size: 55% 55%;
+}
+
+.km-root .chat-send:hover {
+    background-color: var(--km-yellow-light);
+}
+
+/* ---------- chat feed (top left, under the stats) ---------- */
+
+.chat-feed {
+    position: absolute;
+    left: 28px;
+    top: 190px;
+    width: 640px;
+}
+
+.chat-feed__line {
+    margin: 3px 0;
+    padding: 6px 14px;
+    border-radius: 12px;
+    background-color: rgba(10, 58, 34, 0.78);
+    color: #FFFFFF;
+    font-size: 19px;
+    white-space: normal;
+    align-self: flex-start;
+}
+
+.chat-feed__line--player {
+    background-color: rgba(30, 140, 78, 0.85);
+}
+
+/* ---------- speech bubbles over customers: AI lines are longer, so they wrap ---------- */
+
+.world-label.bubble--neutral,
+.world-label.bubble--happy,
+.world-label.bubble--angry,
+.world-label.bubble--confused,
+.world-label.bubble--laughing {
+    white-space: normal;
+    max-width: 440px;
+    font-size: 21px;
+    background-color: #FFFFFF;
+    color: var(--km-ink);
+    border-width: 2px;
+    border-color: #DDE5DD;
+}
+
+.world-label.bubble--angry {
+    border-color: #FF8787;
+    background-color: #FFF5F5;
+}
+
+.world-label.bubble--happy {
+    border-color: #69DB7C;
+}
+
+.world-label.bubble--laughing {
+    border-color: #74C0FC;
+}
+
+.world-label.bubble--confused {
+    border-color: #FFD43B;
+}

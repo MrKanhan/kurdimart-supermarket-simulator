@@ -1,35 +1,46 @@
+/* Main menu in the KurdiMart mockup style: city art behind, a dark-green fade on the left,
+   dark-green menu buttons with white icons, a bright green Play button and language pills. */
+
 .menu-root {
     background-color: var(--km-green-deep);
     overflow: hidden;
 }
 
-.menu-glow {
+.menu-bg {
     position: absolute;
-    right: -300px;
-    top: 60px;
-    width: 1200px;
-    height: 1200px;
-    border-radius: 600px;
-    background-color: rgba(242, 183, 5, 0.06);
+    left: 0;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    background-image: url("/Assets/_Game/Art/UI/menu_bg.png");
+    -unity-background-scale-mode: scale-and-crop;
+    background-position-x: right 0;
+    background-position-y: top 0;
 }
 
-/* ---------- striped shop awning across the top ---------- */
-
-.awning {
-    flex-direction: row;
-    flex-shrink: 0;
-    height: 84px;
+.menu-fade {
+    position: absolute;
+    left: 0;
+    top: 0;
+    bottom: 0;
+    width: 78%;
+    background-image: url("/Assets/_Game/Art/UI/menu_fade.png");
+    -unity-background-scale-mode: stretch-to-fill;
 }
 
-.awning__stripe {
-    flex-grow: 1;
-    background-color: var(--km-green);
-    border-bottom-left-radius: 42px;
-    border-bottom-right-radius: 42px;
+/* The other screens (play, slots, worlds, profile...) get a darker backdrop for readability. */
+.menu-dim {
+    position: absolute;
+    left: 0;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    background-color: rgba(5, 32, 18, 0.84);
+    display: none;
 }
 
-.awning__stripe--alt {
-    background-color: var(--km-cream);
+.menu-root--sub .menu-dim {
+    display: flex;
 }
 
 /* ---------- main screen ---------- */
@@ -40,161 +51,180 @@
 }
 
 .main-left {
-    width: 48%;
-    padding-left: 140px;
-    padding-right: 40px;
+    width: 46%;
+    padding: 56px 40px 40px 96px;
     justify-content: center;
 }
 
+.brand-row {
+    flex-direction: row;
+    align-items: center;
+    margin-bottom: 36px;
+}
+
+.brand-cart {
+    width: 170px;
+    height: 170px;
+    margin-right: 18px;
+    background-image: url("/Assets/_Game/Art/UI/logo_cart.png");
+    -unity-background-scale-mode: scale-to-fit;
+}
+
+.brand-wordmark {
+    flex-direction: row;
+    align-items: flex-end;
+}
+
 .brand-title {
-    font-size: 112px;
-    color: var(--km-yellow);
+    margin: 0;
+    padding: 0;
+    font-size: 104px;
+    color: #FFFFFF;
     -unity-text-align: middle-left;
+    -unity-text-outline-width: 0.12px;
+    -unity-text-outline-color: rgba(4, 40, 22, 0.9);
+    text-shadow: 3px 5px 6px rgba(0, 0, 0, 0.55);
+}
+
+.brand-title--accent {
+    color: #3DDC74;
 }
 
 .brand-subtitle {
-    margin-top: -6px;
-    font-size: 34px;
-    color: var(--km-cream);
+    margin-top: -4px;
+    padding: 4px 18px 6px 18px;
+    align-self: flex-start;
+    border-radius: 12px;
+    background-color: rgba(10, 58, 34, 0.86);
+    font-size: 30px;
+    color: #FFFFFF;
     -unity-text-align: middle-left;
 }
 
 .menu-buttons {
-    width: 520px;
-    margin-top: 44px;
+    width: 540px;
 }
 
-.main-right {
-    flex-grow: 1;
+.km-root .menu-button {
+    flex-direction: row;
     align-items: center;
-    justify-content: center;
+    min-height: 84px;
+    margin: 7px 0;
+    padding: 0 26px 0 12px;
+    border-width: 2px;
+    border-color: rgba(255, 255, 255, 0.14);
+    border-radius: 20px;
+    background-color: rgba(11, 64, 37, 0.92);
+    transition-property: background-color, scale, border-color;
+    transition-duration: 0.12s, 0.08s, 0.12s;
+}
+
+.km-root .menu-button:hover {
+    background-color: rgba(20, 96, 56, 0.96);
+    border-color: rgba(255, 255, 255, 0.4);
+}
+
+.km-root .menu-button:focus {
+    border-color: var(--km-yellow);
+}
+
+.km-root .menu-button:active {
+    scale: 0.97 0.97;
+}
+
+.km-root .menu-button--play {
+    min-height: 100px;
+    background-color: #22B35A;
+    border-color: rgba(255, 255, 255, 0.35);
+}
+
+.km-root .menu-button--play:hover {
+    background-color: #2BC967;
+}
+
+.km-root .menu-button--quit {
+    background-color: rgba(11, 64, 37, 0.7);
+}
+
+.menu-button__icon {
+    width: 60px;
+    height: 60px;
+    margin-right: 18px;
+    border-radius: 14px;
+    background-color: rgba(255, 255, 255, 0.12);
+    background-size: 62% 62%;
+    -unity-background-image-tint-color: #FFFFFF;
+}
+
+.menu-button--play .menu-button__icon {
+    width: 72px;
+    height: 72px;
+    border-radius: 36px;
+    background-color: rgba(255, 255, 255, 0.22);
+}
+
+.menu-icon--play { background-image: url("/Assets/_Game/Art/UI/icon_play.png"); }
+.menu-icon--profile { background-image: url("/Assets/_Game/Art/UI/icon_players.png"); }
+.menu-icon--trophy { background-image: url("/Assets/_Game/Art/UI/icon_trophy.png"); }
+.menu-icon--settings { background-image: url("/Assets/_Game/Art/UI/icon_settings.png"); }
+.menu-icon--exit { background-image: url("/Assets/_Game/Art/UI/icon_exit.png"); }
+
+.menu-button__label {
+    flex-grow: 1;
+    font-size: 34px;
+    color: #FFFFFF;
+    -unity-text-align: middle-left;
+}
+
+.menu-button--play .menu-button__label {
+    font-size: 44px;
+}
+
+/* ---------- language pills, top right ---------- */
+
+.language-pills {
+    position: absolute;
+    top: 28px;
+    right: 36px;
+    flex-direction: row;
+    padding: 6px;
+    border-radius: 34px;
+    background-color: rgba(10, 58, 34, 0.88);
+}
+
+.km-root .language-pill {
+    min-height: 54px;
+    min-width: 120px;
+    margin: 0 3px;
+    padding: 0 22px;
+    border-width: 0;
+    border-radius: 27px;
+    background-color: rgba(0, 0, 0, 0);
+    color: #FFFFFF;
+    font-size: 24px;
+    -unity-text-align: middle-center;
+}
+
+.km-root .language-pill:hover {
+    background-color: rgba(255, 255, 255, 0.14);
+}
+
+.km-root .language-pill--active {
+    background-color: #22B35A;
+}
+
+.km-root .language-pill--active:hover {
+    background-color: #2BC967;
 }
 
 .version {
     position: absolute;
     right: 32px;
-    bottom: 20px;
+    bottom: 16px;
     font-size: 18px;
-    color: rgba(255, 248, 231, 0.45);
+    color: rgba(255, 255, 255, 0.75);
+    text-shadow: 1px 1px 2px rgba(0, 0, 0, 0.8);
 }
-
-/* ---------- the little shop front drawing ---------- */
-
-.shopfront {
-    width: 640px;
-    height: 520px;
-}
-
-.shopfront__sign {
-    height: 96px;
-    margin: 0 40px;
-    border-top-left-radius: 18px;
-    border-top-right-radius: 18px;
-    background-color: var(--km-yellow);
-    justify-content: center;
-}
-
-.shopfront__sign-text {
-    font-size: 52px;
-    color: var(--km-ink);
-    -unity-text-align: middle-center;
-}
-
-.shopfront__awning {
-    flex-direction: row;
-    height: 58px;
-}
-
-.shopfront__flap {
-    flex-grow: 1;
-    background-color: var(--km-green);
-    border-bottom-left-radius: 36px;
-    border-bottom-right-radius: 36px;
-}
-
-.shopfront__flap--alt {
-    background-color: var(--km-cream);
-}
-
-.shopfront__body {
-    flex-grow: 1;
-    flex-direction: row;
-    align-items: flex-end;
-    justify-content: space-between;
-    padding: 30px 34px 0 34px;
-    background-color: #F4DDB0;
-}
-
-.shopfront__window {
-    width: 190px;
-    height: 230px;
-    margin-bottom: 60px;
-    padding: 18px 14px;
-    justify-content: space-around;
-    border-width: 8px;
-    border-color: #C9A56B;
-    border-radius: 6px;
-    background-color: #9FD3E6;
-}
-
-.shopfront__shelf {
-    flex-direction: row;
-    align-items: flex-end;
-    justify-content: space-around;
-    height: 70px;
-    border-bottom-width: 6px;
-    border-color: #6B4F2A;
-}
-
-.shopfront__item {
-    width: 30px;
-    border-top-left-radius: 4px;
-    border-top-right-radius: 4px;
-}
-
-.shopfront__item--a {
-    height: 54px;
-    background-color: #E03131;
-}
-
-.shopfront__item--b {
-    height: 40px;
-    background-color: #1C7ED6;
-}
-
-.shopfront__item--c {
-    height: 60px;
-    background-color: #F2B705;
-}
-
-.shopfront__item--d {
-    height: 34px;
-    background-color: #2B8A3E;
-}
-
-.shopfront__door {
-    width: 150px;
-    height: 300px;
-    flex-direction: row;
-    padding: 10px;
-    border-top-left-radius: 8px;
-    border-top-right-radius: 8px;
-    background-color: #5C6B73;
-}
-
-.shopfront__door-pane {
-    flex-grow: 1;
-    margin: 0 3px;
-    background-color: #B5E3F0;
-}
-
-.shopfront__base {
-    height: 26px;
-    margin: 0 -20px;
-    border-radius: 6px;
-    background-color: #8D99A6;
-}
-
 /* ---------- world list and mode screens ---------- */
 
 .screen {
@@ -493,8 +523,8 @@
 
 .km-root .profile-chip {
     position: absolute;
-    top: 24px;
-    right: 40px;
+    bottom: 66px;
+    right: 36px;
     flex-direction: row;
     align-items: center;
     min-height: 92px;

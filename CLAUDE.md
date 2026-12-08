@@ -205,7 +205,7 @@ Personality & humor:
     - Raw downloads go to `ArtSource/`, which is git-ignored. Only the assets the game uses are copied into `Assets/_Game/Art`.
     - Characters: Microsoft Rocketbox (MIT) and Mixamo animations.
   - Android stays on the Medium/Low quality presets.
-- **Gemini (user offer 2026-12-08):** the user can generate flat images with their own Gemini Pro, such as fictional product labels, signs, posters and menu art, and drop the PNGs in a folder. Claude cannot use the user's browser or accounts.
+- **Gemini / ChatGPT (user offer 2026-12-08):** the user can generate flat images with their own Gemini Pro or ChatGPT Plus, such as fictional product labels, signs, posters, logos, icons and menu art. Claude writes the prompts (exact size, style, transparent background, no real brands, Kurdish/Arabic text added in-game, not baked into the image). The user drops the PNGs in `ArtSource/AI-Images/` (git-ignored), and Claude copies the used ones into `Assets/_Game/Art` and lists them in CREDITS.md. Claude cannot use the user's browser or accounts. ChatGPT Plus has no API access; the OpenAI image API is billed separately, so ask before using it.
 - **LAN mode (user request 2026-12-08).**
   - The start menu gets "Local network" next to online play.
   - The host's game is saved on their own PC.
@@ -214,6 +214,9 @@ Personality & humor:
 - **Online status in the home menu (user request 2026-12-08):**
   - When the online service (Unity Gaming Services) is unreachable or down, the online-play buttons are disabled and an "offline" note is shown. LAN play stays available.
   - When online, the home menu shows the number of players online.
+- **Codex for images (user authorized 2026-12-08):** the user's Codex CLI is logged in on this PC, and Claude may use it for image generation: `codex exec -s workspace-write -C <dir> --skip-git-repo-check -o last.txt -` with the prompt on stdin. Raw results go to `ArtSource/AI-Images/` and the used ones are copied into `Assets/_Game/Art/UI` and listed in CREDITS.md. The UI follows the user's mockup: dark-green header bars, white card bodies, green primary buttons, yellow "order" button, city art in the main menu.
+- **Voice (user decision 2026-12-08, for Phase 4):** free OS voices for English and Arabic (Windows SAPI/OneCore, Android TextToSpeech), each NPC with its own voice/pitch. Kurdish Sorani is text-only for now. Nothing paid.
+- **Cloud Code module format:** `com.unity.services.cloudcode` 3.1.1 limits `.ccmu` modules to Unity 6000.7+, so the AI proxy is a legacy `.ccmr` .NET 8 solution in `CloudCode/KurdiMartAI/`, referenced by `Assets/_Game/CloudCode/KurdiMartAI.ccmr` and called with `CloudCodeService.Instance.CallModuleEndpointAsync`. Move it to `.ccmu` after an upgrade to Unity 6.7+.
 - **Testing tool:** the Unity CLI plus the `com.unity.pipeline` package is installed so Claude can run the build menu, Play mode and the Console itself (user approved 2026-12-08).
 - The project spec lives in this file (CLAUDE.md) so every new Claude Code session loads it automatically.
 - Commits: before each commit run `Tools/Track-LargeAssets.ps1` so any .asset over 10 MB goes to Git LFS.
@@ -236,8 +239,26 @@ Personality & humor:
   - **World-space UI:** `KurdiMartSignPanelSettings` (renderMode WorldSpace) draws 100 panel pixels per meter. Use `WorldText` (localized key) or `StoreSign` instead of legacy TextMesh, which draws through other geometry in URP and cannot shape Sorani.
   - **README.md** with screenshots in `Docs/images` (made from Play-mode captures).
   - Known gaps: LAN co-op is not yet tested with two devices; art is still generated placeholder art (realistic pass is planned after Phase 2/3).
-  - **Pending user decision (voice, asked 2026-12-08):** the user wants spoken AI reactions (prices, slow service, bad treatment) in ckb/ar/en with a different voice per NPC (male and female). Research result: en/ar can use free OS voices (Windows: David/Mark/Zira, Hoda/Naayf with the Arabic speech pack; Android Google TTS via `AndroidJavaObject`, per-NPC pitch/rate); Azure free tier (0.5M chars/month) has Iraqi Arabic voices. Sorani: no free voice licensed for commercial use (MMS-TTS has no ckb and is non-commercial; community ckb models are non-commercial); ElevenLabs Eleven v4 supports ckb but is paid (~$6/month Starter, commercial only on paid plans). Speech-to-text: Whisper has no Sorani; Meta Omnilingual ASR (Apache-2.0, ~350 MB ONNX via sherpa-onnx) lists ckb but accuracy is unverified. Ask the user before choosing a paid option.
-- Phase 3: not started
+  - **Voice research (decided 2026-12-08: free OS voices for en/ar, Sorani text-only; see Decisions):** the user wants spoken AI reactions (prices, slow service, bad treatment) in ckb/ar/en with a different voice per NPC (male and female). Research result: en/ar can use free OS voices (Windows: David/Mark/Zira, Hoda/Naayf with the Arabic speech pack; Android Google TTS via `AndroidJavaObject`, per-NPC pitch/rate); Azure free tier (0.5M chars/month) has Iraqi Arabic voices. Sorani: no free voice licensed for commercial use (MMS-TTS has no ckb and is non-commercial; community ckb models are non-commercial); ElevenLabs Eleven v4 supports ckb but is paid (~$6/month Starter, commercial only on paid plans). Speech-to-text: Whisper has no Sorani; Meta Omnilingual ASR (Apache-2.0, ~350 MB ONNX via sherpa-onnx) lists ckb but accuracy is unverified. Ask the user before choosing a paid option.
+- Phase 3: done in code (2026-12-08); live AI waits for the user to deploy the module and add the key (steps below).
+  - **Server (Cloud Code module `KurdiMartAI`, `CloudCode/KurdiMartAI/`):**
+    - Endpoints: `Chat` and `Status`. Secrets: `OPENROUTER_API_KEY` (required) and `OPENROUTER_MODELS` (optional, comma-separated priority list).
+    - The server builds the system prompt with the hard safety rules, roast level, profanity note and language rules. It accepts only the clamped and whitelisted fields from the client (`PromptBuilder.Sanitize`).
+    - It parses and validates the JSON reply (`ReplyParser`). It uses free models only, refreshes the free list every 30 min, and falls back on 429/5xx (`ModelRouter`).
+    - Rate limit per player: 20/min, 800/day. A reply cache is used for requests without history.
+    - Unit tests: `dotnet test CloudCode/KurdiMartAI/KurdiMartAI.sln`.
+  - **Model test:** `Tools/Test-OpenRouterModels.ps1` sends the same NPC prompt in ckb/ar/en to the free models and writes `Logs/openrouter-model-test.md`. The key is read from `$env:OPENROUTER_API_KEY` or a hidden prompt, and is never saved.
+  - **Client (`Assets/_Game/Scripts/Dialogue/`):**
+    - `AiChatClient`: anonymous sign-in, 14 s timeout. After 3 failures the AI rests 90 s; on a permanent error (404 module, no key) it rests 6 min.
+    - `NpcDialogueService`: host budget of 3 concurrent and 16/min.
+    - `NpcProfile`: name, age, mood, budget and personality from the customer's seed. The personalities and names come from `npc_personalities.tsv` / `npc_names.tsv`, built with **KurdiMart > Build NPC Personalities**.
+    - `FallbackLines`: pre-written lines in en/ar/ckb for each event and roast level. `LanguageDetector` and `ProfanityFilter`.
+  - **Gameplay:** press E on a customer to open the chat panel (`NpcChatPanel`, right side). It has quick buttons, free typing, and rude actions (get out / push / rob).
+    - Events that make customers react: overpricing, cheap prices, short or too much change, slow service (warning at 60% patience), giving up, no cashier, shove, robbery and insults.
+    - AI actions: `leave_store`, `call_security` (police fine), `tip`, `complain` (bad review), plus a reputation delta.
+    - The host runs the AI; lines are broadcast to all players by RPC. The chat feed (top left) shows the latest lines.
+  - **UI restyle to the user's mockup:** main menu with city art (`Art/UI/menu_bg.png`), cart logo, dark-green icon buttons, green Play button and language pills. Light card theme for the price/order/payment/report panels (`StorePanels.uss` end) and the chat panel (`Chat.uss`).
+  - Tested in Play mode: chat panel, Kurdish fallback replies, shove/rob (police fines), slow-service warning, overpriced lines per roast level, menu and panels screenshots. Not yet tested with the live AI (module not deployed when the phase ended).
 - Phase 4: not started
 - Phase 5: not started
 - Phase 6: not started

@@ -3,6 +3,7 @@
     <Style src="Common.uss" />
     <Style src="HUD.uss" />
     <Style src="StorePanels.uss" />
+    <Style src="Chat.uss" />
     <ui:VisualElement name="hudRoot" class="km-root hud-root" picking-mode="Ignore">
         <!-- Floating names, price tags and speech bubbles (filled in code). -->
         <ui:VisualElement name="worldLabels" class="world-labels" picking-mode="Ignore" />
@@ -36,6 +37,9 @@
 
         <ui:Label name="registerStatus" class="register-status km-bold hidden" picking-mode="Ignore" />
         <ui:Label name="toast" class="toast km-bold" picking-mode="Ignore" />
+
+        <!-- Latest NPC and player chat lines from the whole store (filled in code). -->
+        <ui:VisualElement name="chatFeed" class="chat-feed" picking-mode="Ignore" />
 
         <!-- "[E] Pick up box" rows (filled in code). -->
         <ui:VisualElement name="promptList" class="prompt-list" picking-mode="Ignore" />
@@ -142,6 +146,28 @@
                 <ui:VisualElement class="panel-buttons">
                     <ui:Button name="reportMenu" text="#pause.main_menu" class="km-button km-button--ghost" />
                     <ui:Button name="reportNextDay" text="#report.next_day" class="km-button km-button--primary km-bold" />
+                </ui:VisualElement>
+            </ui:VisualElement>
+        </ui:VisualElement>
+
+        <!-- Talk to a customer: quick-chat buttons, free typing, AI or pre-written replies. -->
+        <ui:VisualElement name="chatOverlay" class="overlay chat-overlay hidden">
+            <ui:VisualElement class="km-card chat-panel">
+                <ui:VisualElement class="km-card__header chat-header">
+                    <ui:Label name="chatAvatar" class="chat-avatar km-bold" />
+                    <ui:VisualElement class="chat-header__text">
+                        <ui:Label name="chatName" class="chat-header__name km-bold" />
+                        <ui:Label name="chatInfo" class="chat-header__info" />
+                    </ui:VisualElement>
+                    <ui:Label name="chatAiBadge" class="chat-ai-badge km-bold" />
+                    <ui:Button name="chatClose" class="km-icon-button chat-close" />
+                </ui:VisualElement>
+                <ui:ScrollView name="chatMessages" class="chat-messages" mode="Vertical" horizontal-scroller-visibility="Hidden" />
+                <ui:Label name="chatThinking" text="#chat.thinking" class="chat-thinking hidden" />
+                <ui:VisualElement name="chatQuick" class="chat-quick" />
+                <ui:VisualElement class="chat-input-row">
+                    <ui:TextField name="chatInput" class="km-input chat-input" max-length="200" />
+                    <ui:Button name="chatSend" class="km-icon-button chat-send" />
                 </ui:VisualElement>
             </ui:VisualElement>
         </ui:VisualElement>
