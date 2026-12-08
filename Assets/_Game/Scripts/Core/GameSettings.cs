@@ -14,6 +14,7 @@ namespace KurdiMart.Core
         const string k_Profanity = "km.profanityFilter";
         const string k_Touch = "km.touchControls";
         const string k_Sensitivity = "km.lookSensitivity";
+        const string k_NpcVoices = "km.npcVoices";
 
         public const float MinSensitivity = 0.25f;
         public const float MaxSensitivity = 3f;
@@ -44,6 +45,13 @@ namespace KurdiMart.Core
         {
             get => PlayerPrefs.GetInt(k_Profanity, 1) == 1;
             set => SetInt(k_Profanity, value ? 1 : 0);
+        }
+
+        /// <summary>NPCs read their lines aloud where the device has a voice for the language.</summary>
+        public static bool NpcVoices
+        {
+            get => PlayerPrefs.GetInt(k_NpcVoices, 1) == 1;
+            set => SetInt(k_NpcVoices, value ? 1 : 0);
         }
 
         public static TouchControlsMode TouchControls

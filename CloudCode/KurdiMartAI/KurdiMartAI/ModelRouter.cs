@@ -18,30 +18,28 @@ public sealed class ModelRouter
     public const string ModelsEndpoint = "https://openrouter.ai/api/v1/models";
 
     /// <summary>
-    /// Preferred models when they are free on OpenRouter (checked against the live list, so stale
-    /// names are skipped). Overridden by the OPENROUTER_MODELS secret (comma-separated ids).
-    /// Choose the order with Tools/Test-OpenRouterModels.ps1 (ckb / ar / en quality).
+    /// Models to try first when they are free (checked against the live list, so stale names are
+    /// skipped). Empty by default: the owner wants the LARGEST free model, so every free model is
+    /// ranked by its parameter count (see Order). The OPENROUTER_MODELS secret (comma-separated
+    /// ids) can pin a different order without a redeploy.
+    /// On 2026-12-08 this ranks nvidia/nemotron-3-ultra-550b-a55b:free first, then gemma-4-31b,
+    /// nemotron-3-nano-omni-30b, gemma-4-26b and the rest.
     /// </summary>
-    public static readonly string[] DefaultPriority =
-    {
-        // Free on OpenRouter on 2026-12-08.
-        "google/gemma-4-31b-it:free",
-        "google/gemma-4-26b-a4b-it:free",
-        "nvidia/nemotron-3-ultra-550b-a55b:free",
-        "nvidia/nemotron-3.5-super-vl:free",
-        "nvidia/nemotron-3.5-lightning:free"
-    };
+    public static readonly string[] DefaultPriority = { "nvidia/nemotron-3-ultra-550b-a55b:free" };
 
     /// <summary>Families that usually handle Arabic and Sorani better, used to rank the rest.</summary>
     static readonly string[] s_FamilyRank = { "gemini", "gemma", "nemotron", "llama", "qwen", "deepseek", "mistral" };
 
-    /// <summary>Free models that are not chat models or are too small for Sorani.</summary>
-    static readonly string[] s_Excluded = { "lyria", "toolcall", "1.7b", "1b-", "embed", "guard" };
+    /// <summary>Free models that are not chat models, are too small for Sorani, or are short-lived "stealth" tests.</summary>
+    static readonly string[] s_Excluded = { "lyria", "toolcall", "1.7b", "1b-", "embed", "guard", "stealth/" };
 
     public const int MaxAttempts = 3;
-    public const int MaxTokens = 220;
-    static readonly TimeSpan s_AttemptTimeout = TimeSpan.FromSeconds(8);
-    static readonly TimeSpan s_TotalBudget = TimeSpan.FromSeconds(20);
+    public const int MaxTokens = 400;
+    // Cloud Code kills a module call after 15 s: the first (largest) model gets up to 9 s and the
+    // fallbacks share what is left of a 13 s budget.
+    static readonly TimeSpan s_FirstAttemptTimeout = TimeSpan.FromSeconds(9);
+    static readonly TimeSpan s_MinAttemptTime = TimeSpan.FromSeconds(2.5);
+    static readonly TimeSpan s_TotalBudget = TimeSpan.FromSeconds(13);
     static readonly TimeSpan s_ModelListTtl = TimeSpan.FromMinutes(30);
     static readonly TimeSpan s_Cooldown = TimeSpan.FromSeconds(60);
 
@@ -114,16 +112,44 @@ public sealed class ModelRouter
     static bool IsZero(string? price) =>
         price != null && decimal.TryParse(price, NumberStyles.Float, CultureInfo.InvariantCulture, out var value) && value == 0m;
 
-    /// <summary>Priority models that are free right now, then every other free model ranked by family.</summary>
+    /// <summary>
+    /// Priority models that are free right now, then every other free model, largest first
+    /// (parameter count from the id, e.g. "550b-a55b" = 550B), then by family.
+    /// </summary>
     public static List<string> Order(IReadOnlyList<string> free, IReadOnlyList<string> priority)
     {
         var freeSet = new HashSet<string>(free);
         var ordered = priority.Where(freeSet.Contains).Distinct().ToList();
         var rest = free.Where(id => !ordered.Contains(id))
-            .OrderBy(FamilyScore)
+            .OrderByDescending(SizeInBillions)
+            .ThenBy(FamilyScore)
             .ThenBy(id => id, StringComparer.Ordinal);
         ordered.AddRange(rest);
         return ordered;
+    }
+
+    static readonly System.Text.RegularExpressions.Regex s_Size =
+        new(@"(?<![\d.])(\d+(?:\.\d+)?)b(?![a-z])", System.Text.RegularExpressions.RegexOptions.IgnoreCase);
+
+    /// <summary>Total parameters in billions from the model id; size words when the id has no number.</summary>
+    public static double SizeInBillions(string id)
+    {
+        var name = id.Contains('/') ? id[(id.IndexOf('/') + 1)..] : id;
+        var best = 0.0;
+        foreach (System.Text.RegularExpressions.Match match in s_Size.Matches(name))
+        {
+            if (double.TryParse(match.Groups[1].Value, NumberStyles.Float, CultureInfo.InvariantCulture, out var size))
+                best = Math.Max(best, size);
+        }
+        if (best > 0)
+            return best;
+        if (name.Contains("ultra", StringComparison.OrdinalIgnoreCase)) return 400;
+        if (name.Contains("super", StringComparison.OrdinalIgnoreCase) || name.Contains("large", StringComparison.OrdinalIgnoreCase)) return 100;
+        if (name.Contains("medium", StringComparison.OrdinalIgnoreCase)) return 30;
+        if (name.Contains("lightning", StringComparison.OrdinalIgnoreCase) || name.Contains("nano", StringComparison.OrdinalIgnoreCase) ||
+            name.Contains("mini", StringComparison.OrdinalIgnoreCase) || name.Contains("flash", StringComparison.OrdinalIgnoreCase))
+            return 8;
+        return 0;
     }
 
     static int FamilyScore(string id)
@@ -155,14 +181,15 @@ public sealed class ModelRouter
 
         foreach (var model in Order(free, priority))
         {
-            if (attempts >= MaxAttempts || DateTime.UtcNow - started > s_TotalBudget)
+            var left = s_TotalBudget - (DateTime.UtcNow - started);
+            if (attempts >= MaxAttempts || left < s_MinAttemptTime)
                 break;
             if (s_Resting.TryGetValue(model, out var until) && until > DateTime.UtcNow)
                 continue;
             attempts++;
 
             using var attemptCts = CancellationTokenSource.CreateLinkedTokenSource(ct);
-            attemptCts.CancelAfter(s_AttemptTimeout);
+            attemptCts.CancelAfter(attempts == 1 && left > s_FirstAttemptTimeout ? s_FirstAttemptTimeout : left);
             try
             {
                 var (status, content) = await SendAsync(model, system, user, attemptCts.Token);
@@ -219,7 +246,9 @@ public sealed class ModelRouter
             ["model"] = model,
             ["messages"] = messages,
             ["max_tokens"] = MaxTokens,
-            ["temperature"] = 0.9
+            ["temperature"] = 0.9,
+            // NPC lines need speed, not long thinking: turn reasoning off where the model allows it.
+            ["reasoning"] = new JObject { ["enabled"] = false, ["exclude"] = true }
         };
 
         using var message = new HttpRequestMessage(HttpMethod.Post, Endpoint);

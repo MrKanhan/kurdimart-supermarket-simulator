@@ -5,6 +5,7 @@ using KurdiMart.Customers;
 using KurdiMart.Dialogue;
 using KurdiMart.Economy;
 using KurdiMart.Localization;
+using KurdiMart.Voice;
 using UnityEngine;
 using UnityEngine.UIElements;
 
@@ -30,7 +31,16 @@ namespace KurdiMart.UI.Store
         readonly Label m_Thinking;
         readonly VisualElement m_Quick;
         readonly TextField m_Input;
+        readonly Button m_Mic;
+        readonly Label m_VoiceStatus;
         readonly Dictionary<QuickChat, Button> m_QuickButtons = new Dictionary<QuickChat, Button>();
+
+        const float k_VoiceMessageSeconds = 4.5f;
+        string m_VoiceMessage;
+        float m_VoiceMessageUntil;
+        bool m_VoiceMessageIsError;
+        bool m_DownloadAsked;
+        string m_ShownVoiceText;
 
         Customer m_Customer;
         Func<Transform> m_Player;
@@ -53,8 +63,12 @@ namespace KurdiMart.UI.Store
             m_Thinking = Q<Label>("chatThinking");
             m_Quick = Q<VisualElement>("chatQuick");
             m_Input = Q<TextField>("chatInput");
+            m_Mic = Q<Button>("chatMic");
+            m_VoiceStatus = Q<Label>("chatVoiceStatus");
             Q<Button>("chatClose").clicked += Close;
             Q<Button>("chatSend").clicked += SendTyped;
+            if (m_Mic != null)
+                m_Mic.clicked += OnMicClicked;
 
             // Enter sends; the field keeps focus for the next line.
             m_Input.RegisterCallback<KeyDownEvent>(e =>
@@ -75,6 +89,8 @@ namespace KurdiMart.UI.Store
             NpcChatLog.LineAdded += OnLineAdded;
             NpcChatLog.ThinkingChanged += OnThinkingChanged;
             AiChatClient.AvailabilityChanged += RefreshBadge;
+            SpeechInput.Recognized += OnSpeechRecognized;
+            SpeechInput.Failed += OnSpeechFailed;
         }
 
         /// <summary>Called when the HUD goes away.</summary>
@@ -83,6 +99,8 @@ namespace KurdiMart.UI.Store
             NpcChatLog.LineAdded -= OnLineAdded;
             NpcChatLog.ThinkingChanged -= OnThinkingChanged;
             AiChatClient.AvailabilityChanged -= RefreshBadge;
+            SpeechInput.Recognized -= OnSpeechRecognized;
+            SpeechInput.Failed -= OnSpeechFailed;
         }
 
         void AddQuickButton(QuickChat quick, bool rude)
@@ -115,6 +133,8 @@ namespace KurdiMart.UI.Store
 
         protected override void OnClosed()
         {
+            SpeechInput.Cancel();
+            m_VoiceMessage = null;
             if (m_Customer != null && m_Customer.IsSpawned)
                 m_Customer.RequestStopTalking();
             m_Customer = null;
@@ -154,6 +174,105 @@ namespace KurdiMart.UI.Store
             }
             foreach (var quick in s_Rude)
                 m_QuickButtons[quick].SetEnabled(!m_Customer.IsLeaving);
+            UpdateVoice();
+        }
+
+        // ---------- voice input ----------
+
+        void OnMicClicked()
+        {
+            var language = Loc.CurrentCode;
+            var state = SpeechInput.State;
+            if (state == SpeechState.Unavailable)
+            {
+                ShowVoiceMessage("chat.mic_unavailable", true);
+                return;
+            }
+            if (!SpeechInput.Supports(language))
+            {
+                ShowVoiceMessage("chat.mic_no_kurdish", true);
+                return;
+            }
+            // The first tap explains the one-time download; the second one starts it.
+            if (state == SpeechState.NeedsDownload && !m_DownloadAsked)
+            {
+                m_DownloadAsked = true;
+                ShowVoiceMessage("chat.mic_download", false);
+                return;
+            }
+            m_VoiceMessage = null;
+            SpeechInput.Toggle(language);
+        }
+
+        void OnSpeechRecognized(string text)
+        {
+            if (!IsOpen || m_Customer == null)
+                return;
+            m_VoiceMessage = null;
+            m_Customer.RequestPlayerChat(text, QuickChat.None, GameSettings.PlayerName, Loc.CurrentCode);
+        }
+
+        void OnSpeechFailed(string key)
+        {
+            if (IsOpen)
+                ShowVoiceMessage(key, true);
+        }
+
+        void ShowVoiceMessage(string key, bool error)
+        {
+            m_VoiceMessage = key;
+            m_VoiceMessageIsError = error;
+            m_VoiceMessageUntil = Time.unscaledTime + k_VoiceMessageSeconds;
+            UpdateVoice();
+        }
+
+        void UpdateVoice()
+        {
+            if (m_Mic == null || m_VoiceStatus == null)
+                return;
+            var state = SpeechInput.State;
+            var language = Loc.CurrentCode;
+            m_Mic.EnableInClassList("chat-mic--listening", state == SpeechState.Listening);
+            m_Mic.EnableInClassList("chat-mic--busy", state == SpeechState.Downloading || state == SpeechState.Recognizing);
+            m_Mic.EnableInClassList("chat-mic--off", state == SpeechState.Unavailable || !SpeechInput.Supports(language));
+
+            string text = null;
+            var listening = false;
+            var error = false;
+            switch (state)
+            {
+                case SpeechState.Listening:
+                    text = Loc.Get("chat.mic_listening");
+                    listening = true;
+                    break;
+                case SpeechState.Recognizing:
+                    text = Loc.Get("chat.mic_working");
+                    break;
+                case SpeechState.Downloading:
+                    text = Loc.Format("chat.mic_downloading", Mathf.FloorToInt(SpeechInput.Progress * 100f));
+                    break;
+            }
+            if (text == null && m_VoiceMessage != null)
+            {
+                if (Time.unscaledTime < m_VoiceMessageUntil || m_VoiceMessage == "chat.mic_download")
+                {
+                    text = Loc.Get(m_VoiceMessage);
+                    error = m_VoiceMessageIsError;
+                }
+                else
+                {
+                    m_VoiceMessage = null;
+                }
+            }
+
+            if (text == m_ShownVoiceText)
+                return;
+            m_ShownVoiceText = text;
+            m_VoiceStatus.text = text ?? string.Empty;
+            m_VoiceStatus.EnableInClassList(Hidden, text == null);
+            m_VoiceStatus.EnableInClassList("chat-voice-status--listening", listening);
+            m_VoiceStatus.EnableInClassList("chat-voice-status--error", error);
+            ApplyFonts?.Invoke(m_VoiceStatus);
         }
 
         public override void RefreshTexts()

@@ -18,7 +18,8 @@ namespace KurdiMart.Dialogue
     public static class AiChatClient
     {
         public const string Module = "KurdiMartAI";
-        const float k_TimeoutSeconds = 14f;
+        // The server gives up after 13 s (Cloud Code stops calls at 15 s); allow for the network.
+        const float k_TimeoutSeconds = 17f;
         const int k_FailuresBeforeRest = 3;
         const float k_RestSeconds = 90f;
 

@@ -54,7 +54,8 @@ public class NpcChat
 
         try
         {
-            using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(25));
+            // Cloud Code stops a module call after 15 s.
+        using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(14));
             var reply = await new ModelRouter(s_Key).CompleteAsync(request, s_Priority ?? ModelRouter.DefaultPriority, cts.Token);
             if (reply.Ok && cacheKey != null)
                 ReplyCache.Store(cacheKey, reply);

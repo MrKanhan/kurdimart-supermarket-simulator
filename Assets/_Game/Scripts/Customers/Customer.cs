@@ -391,7 +391,7 @@ namespace KurdiMart.Customers
             TrimHistory();
             var emotion = ParseEmotion(reply.Emotion);
             m_Emotion.Value = emotion;
-            NpcLineRpc(reply.Reply, emotion, true);
+            NpcLineRpc(reply.Reply, emotion, true, reply.Language ?? string.Empty);
             ApplyAiReaction(e, NpcEventNames.ParseAction(reply.Action), reply.ReputationDelta);
         }
 
@@ -532,12 +532,12 @@ namespace KurdiMart.Customers
 
         /// <summary>An AI line, already in its language. Shown to every player.</summary>
         [Rpc(SendTo.ClientsAndHost)]
-        void NpcLineRpc(string text, CustomerEmotion emotion, bool ai)
+        void NpcLineRpc(string text, CustomerEmotion emotion, bool ai, string language)
         {
             if (GameSettings.ProfanityFilter)
                 text = ProfanityFilter.Mask(text);
             SetBubble(text);
-            NpcChatLog.Add(new ChatLine(NetworkObjectId, true, Profile.DisplayName, text, emotion, ai));
+            NpcChatLog.Add(new ChatLine(NetworkObjectId, true, Profile.DisplayName, text, emotion, ai, language));
         }
 
         void OnBubbleChanged(int previous, int current) => ShowBubble();
@@ -547,7 +547,8 @@ namespace KurdiMart.Customers
             var product = ProductCatalog.Get(m_BubbleProduct.Value);
             var text = Loc.Format(m_BubbleKey.Value.ToString(), product != null ? product.DisplayName : string.Empty, Money.Format(m_BubbleAmount.Value));
             SetBubble(text);
-            NpcChatLog.Add(new ChatLine(NetworkObjectId, true, Profile.DisplayName, text, m_Emotion.Value, false));
+            // Pre-written lines are shown in this device's own UI language.
+            NpcChatLog.Add(new ChatLine(NetworkObjectId, true, Profile.DisplayName, text, m_Emotion.Value, false, Loc.CurrentCode));
         }
 
         void SetBubble(string text)

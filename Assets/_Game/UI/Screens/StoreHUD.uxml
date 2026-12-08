@@ -165,8 +165,10 @@
                 <ui:ScrollView name="chatMessages" class="chat-messages" mode="Vertical" horizontal-scroller-visibility="Hidden" />
                 <ui:Label name="chatThinking" text="#chat.thinking" class="chat-thinking hidden" />
                 <ui:VisualElement name="chatQuick" class="chat-quick" />
+                <ui:Label name="chatVoiceStatus" class="chat-voice-status hidden" />
                 <ui:VisualElement class="chat-input-row">
                     <ui:TextField name="chatInput" class="km-input chat-input" max-length="200" />
+                    <ui:Button name="chatMic" class="km-icon-button chat-mic" />
                     <ui:Button name="chatSend" class="km-icon-button chat-send" />
                 </ui:VisualElement>
             </ui:VisualElement>

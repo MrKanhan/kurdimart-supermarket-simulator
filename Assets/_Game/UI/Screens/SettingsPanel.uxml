@@ -38,6 +38,14 @@
                     </ui:VisualElement>
                 </ui:VisualElement>
                 <ui:VisualElement class="settings-row">
+                    <ui:Label text="#settings.voices" class="settings-row__label" />
+                    <ui:VisualElement name="voiceSelector" class="selector">
+                        <ui:Button name="prev" text="&lt;" class="selector__arrow km-bold" />
+                        <ui:Label name="value" class="selector__value km-bold" />
+                        <ui:Button name="next" text="&gt;" class="selector__arrow km-bold" />
+                    </ui:VisualElement>
+                </ui:VisualElement>
+                <ui:Label name="voiceInfo" class="settings-note" />                <ui:VisualElement class="settings-row">
                     <ui:Label text="#settings.touch" class="settings-row__label" />
                     <ui:VisualElement name="touchSelector" class="selector">
                         <ui:Button name="prev" text="&lt;" class="selector__arrow km-bold" />

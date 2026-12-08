@@ -257,6 +257,56 @@
     background-color: var(--km-yellow-light);
 }
 
+/* ---------- voice input (mic button + status line) ---------- */
+
+.km-root .chat-mic {
+    width: 64px;
+    height: 58px;
+    min-height: 58px;
+    margin-left: 10px;
+    background-color: var(--km-green);
+    background-image: url("/Assets/_Game/Art/UI/icon_mic.png");
+    -unity-background-image-tint-color: #FFFFFF;
+    background-size: 55% 55%;
+    transition-property: background-color, scale;
+    transition-duration: 0.15s;
+}
+
+.km-root .chat-mic:hover {
+    background-color: #26A35C;
+}
+
+/* Recording: red, slightly bigger. */
+.km-root .chat-mic--listening {
+    background-color: #D93A2B;
+    scale: 1.08 1.08;
+}
+
+.km-root .chat-mic--listening:hover {
+    background-color: #E8503F;
+}
+
+/* Downloading or working out the words, or no voice for this language. */
+.km-root .chat-mic--busy,
+.km-root .chat-mic--off {
+    background-color: #9AA79F;
+}
+
+.chat-voice-status {
+    margin: 0 22px 6px 22px;
+    font-size: 19px;
+    color: #1E8C4E;
+    white-space: normal;
+}
+
+.chat-voice-status--listening {
+    color: #D93A2B;
+}
+
+.chat-voice-status--error {
+    color: #9A5B00;
+}
+
 /* ---------- chat feed (top left, under the stats) ---------- */
 
 .chat-feed {

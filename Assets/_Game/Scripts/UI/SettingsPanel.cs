@@ -16,6 +16,7 @@ namespace KurdiMart.UI
 
         readonly VisualElement m_Root;
         readonly List<OptionSelector> m_Selectors = new List<OptionSelector>();
+        readonly Label m_VoiceInfo;
 
         public event Action Closed;
 
@@ -54,6 +55,13 @@ namespace KurdiMart.UI
                 () => GameSettings.ProfanityFilter ? 0 : 1,
                 i => GameSettings.ProfanityFilter = i == 0));
 
+            m_Selectors.Add(new OptionSelector(root.Q("voiceSelector"),
+                () => 2,
+                i => Loc.Get(i == 0 ? "common.on" : "common.off"),
+                () => GameSettings.NpcVoices ? 0 : 1,
+                i => GameSettings.NpcVoices = i == 0));
+            m_VoiceInfo = root.Q<Label>("voiceInfo");
+
             m_Selectors.Add(new OptionSelector(root.Q("touchSelector"),
                 () => 3,
                 i => Loc.Get(i == 0 ? "touch.auto" : i == 1 ? "common.on" : "common.off"),
@@ -87,6 +95,47 @@ namespace KurdiMart.UI
         {
             foreach (var selector in m_Selectors)
                 selector.Refresh();
+            if (m_VoiceInfo != null)
+                m_VoiceInfo.text = VoiceSummary();
+        }
+
+        /// <summary>Which languages this device can read aloud, and how to add a missing voice.</summary>
+        static string VoiceSummary()
+        {
+            var backend = Voice.NpcVoiceDirector.Instance != null ? Voice.NpcVoiceDirector.Instance.Backend : null;
+            if (backend == null)
+                return Loc.Get("settings.voice_none");
+            var lines = new List<string>();
+            var missing = false;
+            // A direction mark after each name keeps the ":" on the right side in mixed-script lines.
+            var mark = Loc.CurrentCode == "en" ? "\u200E" : "\u200F";
+            foreach (var option in Loc.Languages)
+            {
+                var language = new { option.Code, NativeName = option.NativeName + mark };
+                if (language.Code == "ckb")
+                {
+                    lines.Add(Loc.Format("settings.voice_text_only", language.NativeName));
+                    continue;
+                }
+                if (!backend.Supports(language.Code))
+                {
+                    missing = true;
+                    lines.Add(Loc.Format(backend.Ready ? "settings.voice_missing" : "settings.voice_starting", language.NativeName));
+                    continue;
+                }
+                var names = new List<string>();
+                foreach (var voice in backend.Voices)
+                {
+                    if (voice.Language == language.Code && !voice.Broken && !voice.Id.StartsWith("android-"))
+                        names.Add(voice.Name.Replace("Microsoft ", string.Empty));
+                }
+                lines.Add(names.Count > 0
+                    ? Loc.Format("settings.voice_ready_names", language.NativeName, string.Join(", ", names))
+                    : Loc.Format("settings.voice_ready", language.NativeName));
+            }
+            if (missing)
+                lines.Add(Loc.Get(Application.platform == RuntimePlatform.Android ? "settings.voice_help_android" : "settings.voice_help_windows"));
+            return string.Join("\n", lines);
         }
 
         public void Show()

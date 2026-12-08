@@ -259,7 +259,28 @@ Personality & humor:
     - The host runs the AI; lines are broadcast to all players by RPC. The chat feed (top left) shows the latest lines.
   - **UI restyle to the user's mockup:** main menu with city art (`Art/UI/menu_bg.png`), cart logo, dark-green icon buttons, green Play button and language pills. Light card theme for the price/order/payment/report panels (`StorePanels.uss` end) and the chat panel (`Chat.uss`).
   - Tested in Play mode: chat panel, Kurdish fallback replies, shove/rob (police fines), slow-service warning, overpriced lines per roast level, menu and panels screenshots. Not yet tested with the live AI (module not deployed when the phase ended).
-- Phase 4: not started
+- Phase 4: done (2026-12-08). Live AI is waiting for the user to add `OPENROUTER_API_KEY` in the Dashboard (Secret Manager, production); Unity documents no CLI or admin API for secrets.
+  - **AI everywhere (user request):** every NPC line asks the AI first; pre-written lines are only the fallback.
+    - Model: pinned to `nvidia/nemotron-3-ultra-550b-a55b:free` (`ModelRouter.DefaultPriority`), then the other free models, largest first. Reasoning is turned off, `max_tokens` is 400.
+    - Time limits: Cloud Code kills a call after 15 s, so the server has a 13 s budget (9 s for the first model) and the client waits 17 s.
+    - Client budget: 4 concurrent requests, 17/min.
+  - **Message structure (user request):** every NPC reply is FACT → JOKE → POINT, at most 22 words (`PromptBuilder.s_LineStructure`).
+    - Each event has a "Your point" (what the line must get across). Overpricing adds "Nx the market price". The prompt has 3 shape-only examples and repeats the reply language in the user message.
+    - `ReplyParser` strips \*actions\*, cuts at a sentence end over 28 words and rejects "as an AI" replies.
+    - Tested live: 9–18 words per line, fresh jokes, the right language, the action matches the line.
+  - **Language detection:** `LanguageDetector` tells Arabic from Sorani by letters only Arabic uses (ك ي ة ى أ إ ث ذ ض ظ and harakat).
+    - Pre-written lines use the device language; AI lines carry the reply language (`NpcLineRpc` has a language parameter).
+  - **NPC voices (`Scripts/Voice/`):** `NpcVoiceDirector` reads NPC lines aloud for NPCs within 14 m.
+    - Each NPC gets its own voice, pitch and speed from its seed, gender, age, mood and anger. Kurdish is never spoken.
+    - Windows: `WindowsSapiTts`, SAPI 5 through hand-written COM interop. It reads both OneCore and SAPI voice tokens and renders each line to a WAV on a worker thread, played by a 3D AudioSource on the NPC. Arabic needs the Windows Arabic speech pack.
+    - Android: `AndroidTts` (TextToSpeech through JNI).
+    - Setting **NPC voices** (on/off) in the Settings panel shows which languages have a voice.
+  - **Voice input (decided: en+ar now, ckb later):** a mic button in the chat panel (tap, speak, tap again). `SpeechInput` picks the engine.
+    - Windows: `WhisperSpeech` uses whisper.unity 1.4.0 (MIT, git package) on the CPU. The model `ggml-base-q8_0.bin` (78 MB) is downloaded on first use to `persistentDataPath/speech` and checked against its SHA-256, which comes from the HF API `lfs.oid`, not the CDN ETag. It is not in git or the build.
+    - Android: `AndroidSpeech` uses SpeechRecognizer through JNI (ar-IQ, then ar on a language error). `KMAndroidManifestPatch` adds RECORD_AUDIO and the `<queries>` for TTS_SERVICE and RecognitionService.
+    - Kurdish players see a "please type" note.
+    - Tested in the Editor: model download (20 s); Whisper recognized two TTS-spoken English sentences word for word in 1.1–2.1 s; mic states (listening red, Kurdish grey + note).
+  - **Not yet tested:** Android TTS/STT on a real phone (the code compiles), Arabic speech recognition (no Arabic voice installed to generate test audio), live AI replies in the game (no key yet).
 - Phase 5: not started
 - Phase 6: not started
 - Phase 7: not started

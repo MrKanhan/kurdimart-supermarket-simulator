@@ -5,19 +5,19 @@ using UnityEngine;
 namespace KurdiMart.Dialogue
 {
     /// <summary>
-    /// Host-side budget for AI requests. Talking to an NPC always gets the AI (while it is up);
-    /// small reactions (cheap price, greeting, thanks) only use it when there is spare budget, so a
-    /// busy store does not burn the free model quota. Everything else gets a pre-written line.
+    /// Host-side budget for AI requests. Every NPC line asks the AI while it is up (the owner wants
+    /// AI replies, not pre-written text). The only limit is OpenRouter's ~20 free requests per
+    /// minute per key: talking to an NPC always wins, small flavor lines yield when the store is
+    /// busy. Pre-written lines are used only when the AI is down or the minute budget is full.
     /// </summary>
     public static class NpcDialogueService
     {
-        const int k_MaxConcurrent = 3;
-        const int k_MaxPerMinute = 16;
-        const int k_MinorPerMinute = 6;
+        const int k_MaxConcurrent = 4;
+        const int k_MaxPerMinute = 17;
+        const int k_MinorPerMinute = 12;
 
         static int s_Active;
         static readonly Queue<float> s_Recent = new Queue<float>();
-        static readonly System.Random s_Random = new System.Random();
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         static void ResetStatics()
@@ -48,7 +48,7 @@ namespace KurdiMart.Dialogue
             switch (priority)
             {
                 case Priority.Conversation:
-                    if (s_Active >= k_MaxConcurrent + 1 || s_Recent.Count >= k_MaxPerMinute + 6)
+                    if (s_Active >= k_MaxConcurrent + 2 || s_Recent.Count >= k_MaxPerMinute + 3)
                         return false;
                     break;
                 case Priority.Important:
@@ -56,7 +56,7 @@ namespace KurdiMart.Dialogue
                         return false;
                     break;
                 default:
-                    if (s_Active >= 1 || s_Recent.Count >= k_MinorPerMinute || s_Random.NextDouble() < 0.5)
+                    if (s_Active >= 2 || s_Recent.Count >= k_MinorPerMinute)
                         return false;
                     break;
             }

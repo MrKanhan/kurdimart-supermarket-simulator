@@ -7,6 +7,9 @@ namespace KurdiMart.Dialogue
     {
         // Letters Sorani uses and Arabic does not (ڕ ڵ ۆ ێ ە پ چ ژ گ ڤ, Kurdish ک and ی forms).
         static readonly Regex s_Sorani = new Regex("[ڕڵۆێەپچژگڤکی]");
+        // Letters and marks Arabic uses and Sorani does not (Arabic kaf and yeh, ta marbuta,
+        // alef maksura, hamza on alef, tanween and harakat, ث ذ ض ظ).
+        static readonly Regex s_ArabicOnly = new Regex("[كيةىأإثذضظ\u064B-\u0652]");
         static readonly Regex s_Arabic = new Regex("[؀-ۿ]");
         static readonly Regex s_Latin = new Regex("[A-Za-z]");
 
@@ -23,9 +26,13 @@ namespace KurdiMart.Dialogue
             {
                 // Arabic-script text with Sorani-only letters is Kurdish; plain Arabic letters are
                 // ambiguous for very short words, so keep a Sorani player's language then.
-                if (s_Sorani.IsMatch(text) || (fallback == "ckb" && arabicScript < 6))
+                var sorani = s_Sorani.Matches(text).Count;
+                var arabicOnly = s_ArabicOnly.Matches(text).Count;
+                if (sorani > arabicOnly)
                     return "ckb";
-                return "ar";
+                if (arabicOnly > 0)
+                    return "ar";
+                return fallback == "ckb" && arabicScript < 6 ? "ckb" : "ar";
             }
             return "en";
         }

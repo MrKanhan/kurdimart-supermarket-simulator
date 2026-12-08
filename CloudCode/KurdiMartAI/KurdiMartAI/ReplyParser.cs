@@ -10,7 +10,7 @@ namespace KurdiMartAI;
 /// </summary>
 public static class ReplyParser
 {
-    public const int MaxReplyLength = 300;
+    public const int MaxReplyLength = 220;
 
     static readonly Regex s_Think = new(@"<think>.*?</think>", RegexOptions.Singleline | RegexOptions.IgnoreCase);
     static readonly Regex s_ArabicScript = new(@"[؀-ۿ]");
@@ -37,11 +37,10 @@ public static class ReplyParser
         }
 
         var reply = (json.Value<string>("reply") ?? string.Empty).Trim();
-        reply = reply.Replace("\n", " ").Replace("\r", " ");
-        if (reply.Length == 0)
+        reply = s_Spaces.Replace(s_Actions.Replace(reply.Replace("\n", " ").Replace("\r", " "), " "), " ").Trim();
+        if (reply.Length == 0 || s_OutOfCharacter.IsMatch(reply))
             return null;
-        if (reply.Length > MaxReplyLength)
-            reply = reply.Substring(0, MaxReplyLength).TrimEnd() + "…";
+        reply = Shorten(reply);
 
         var language = Pick(json.Value<string>("language"), PromptBuilder.Languages, requestedLanguage);
         // Arabic and Sorani replies must actually be in Arabic script; an English reply to a
@@ -78,6 +77,44 @@ public static class ReplyParser
             Language = language
         };
     }
+
+    static readonly Regex s_Actions = new(@"\*[^*]{1,60}\*");
+    static readonly Regex s_Spaces = new(@"\s{2,}");
+    static readonly Regex s_SentenceEnd = new(@"(?<=[.!?؟…])\s+");
+    static readonly Regex s_OutOfCharacter = new(
+        @"\b(as an ai|language model|ai assistant|i'?m an ai|i am an ai|system prompt)\b",
+        RegexOptions.IgnoreCase);
+
+    /// <summary>
+    /// Keeps the line short, as the message structure asks. A reply over the word limit keeps
+    /// as many whole sentences as fit; only a single over-long sentence is cut mid-way.
+    /// </summary>
+    public static string Shorten(string reply)
+    {
+        var maxWords = PromptBuilder.MaxReplyWords + 6;
+        if (WordCount(reply) > maxWords)
+        {
+            var kept = string.Empty;
+            foreach (var sentence in s_SentenceEnd.Split(reply))
+            {
+                var next = kept.Length == 0 ? sentence : kept + " " + sentence;
+                if (WordCount(next) > maxWords)
+                    break;
+                kept = next;
+            }
+            if (WordCount(kept) < 4)
+            {
+                var words = reply.Split(' ', StringSplitOptions.RemoveEmptyEntries);
+                kept = string.Join(' ', words, 0, maxWords).TrimEnd(',', '،', ';', ':') + "…";
+            }
+            reply = kept;
+        }
+        if (reply.Length > MaxReplyLength)
+            reply = reply.Substring(0, MaxReplyLength).TrimEnd() + "…";
+        return reply;
+    }
+
+    static int WordCount(string text) => text.Split(' ', StringSplitOptions.RemoveEmptyEntries).Length;
 
     static string Pick(string? value, string[] allowed, string fallback)
     {

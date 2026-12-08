@@ -41,7 +41,7 @@ public static class RateLimiter
 public static class ReplyCache
 {
     public const int Variants = 5;
-    public const double ServeChance = 0.75;
+    public const double ServeChance = 0.35;
     static readonly TimeSpan s_Ttl = TimeSpan.FromHours(6);
 
     sealed class Entry

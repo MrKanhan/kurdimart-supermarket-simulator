@@ -14,9 +14,12 @@ namespace KurdiMart.Dialogue
         public readonly CustomerEmotion Emotion;
         public readonly bool Ai;
         public readonly float Time;
+        /// <summary>"en", "ar" or "ckb": the language the text is written in (used for the voice).</summary>
+        public readonly string Language;
 
-        public ChatLine(ulong npcId, bool fromNpc, string speaker, string text, CustomerEmotion emotion, bool ai)
+        public ChatLine(ulong npcId, bool fromNpc, string speaker, string text, CustomerEmotion emotion, bool ai, string language = null)
         {
+            Language = string.IsNullOrEmpty(language) ? LanguageDetector.Detect(text, Localization.Loc.CurrentCode) : language;
             NpcId = npcId;
             FromNpc = fromNpc;
             Speaker = speaker;
