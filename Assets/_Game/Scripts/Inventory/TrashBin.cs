@@ -15,16 +15,16 @@ namespace KurdiMart.Inventory
 
         public void Interact(PlayerInteractor interactor)
         {
-            if (interactor.HeldBox == null)
+            var box = interactor.HeldBox;
+            if (box == null)
                 return;
-            if (!interactor.HeldBox.IsEmpty)
+            if (!box.IsEmpty)
             {
                 interactor.Notify("msg.need_empty_box");
                 return;
             }
 
-            var box = interactor.ReleaseHeldBox();
-            Destroy(box.gameObject);
+            box.RequestTrash();
             interactor.Notify("msg.box_trashed");
         }
     }

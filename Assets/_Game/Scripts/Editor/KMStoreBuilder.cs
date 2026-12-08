@@ -2,16 +2,21 @@ using System.Collections.Generic;
 using KurdiMart.Checkout;
 using KurdiMart.Inventory;
 using KurdiMart.Shelves;
+using KurdiMart.Store;
+using KurdiMart.UI;
 using KurdiMart.World;
+using Unity.Netcode;
 using UnityEditor;
 using UnityEngine;
+using UnityEngine.UIElements;
 
 namespace KurdiMart.EditorTools
 {
     /// <summary>
-    /// The player's supermarket: shelf unit, checkout counter and the store building (16 x 12 m).
-    /// Store prefab frame: origin at the front-center at ground level, +z goes into the store,
-    /// the street side (glass front and door) faces -z.
+    /// The player's supermarket: shelf unit, fridge, chest freezer, checkout counter and the store
+    /// building (16 x 12 m). Store prefab frame: origin at the front-center at ground level, +z goes
+    /// into the store, the street side (glass front and door) faces -z.
+    /// Shelves, fridges, freezers and the counter carry a NetworkObject (host-owned contents).
     /// </summary>
     internal static class KMStoreBuilder
     {
@@ -20,26 +25,73 @@ namespace KurdiMart.EditorTools
         public const float WallHeight = 4.2f;
         public const float FloorTop = 0.05f;
 
+        // Objects inside the store instance that the scene builder looks up by name.
+        public const string DeliveryDropName = "DeliveryDrop";
+        public const string EntranceOutsideName = "EntranceOutside";
+        public const string EntranceInsideName = "EntranceInside";
+        public const string SignTextName = "SignText";
+        public const string NightLightsName = "NightLights";
+
         const float k_Wall = 0.2f;
         static readonly float[] s_BoardTops = { 0.12f, 0.55f, 0.98f, 1.41f };
+        static readonly float[] s_FridgeBoardTops = { 0.2f, 0.62f, 1.04f, 1.46f };
 
         public sealed class Result
         {
             public GameObject ShelfPrefab;
+            public GameObject FridgePrefab;
+            public GameObject FreezerPrefab;
             public GameObject CounterPrefab;
             public GameObject StorePrefab;
         }
 
-        public static Result Build(IList<ProductDefinition> products)
+        public static Result Build()
         {
             KMUtil.EnsureFolder(KMPaths.StorePrefabs);
             var result = new Result
             {
                 ShelfPrefab = BuildShelf(),
+                FridgePrefab = BuildFridge(),
+                FreezerPrefab = BuildFreezer(),
                 CounterPrefab = BuildCounter()
             };
-            result.StorePrefab = BuildStore(result.ShelfPrefab, result.CounterPrefab, products);
+            result.StorePrefab = BuildStore(result);
             return result;
+        }
+
+        /// <summary>Static, host-owned object: no transform sync, no parent sync.</summary>
+        static void AddNetworkObject(GameObject root)
+        {
+            var networkObject = root.AddComponent<NetworkObject>();
+            networkObject.AutoObjectParentSync = false;
+            networkObject.SynchronizeTransform = false;
+        }
+
+        /// <summary>A product slot with its trigger and a price tag on the board edge.</summary>
+        static ShelfSection AddSection(Transform parent, string name, Vector3 localPosition, Vector3 size,
+            ProductFixture fixture, int maxRows, int maxLayers, Vector3 tagLocalPosition)
+        {
+            var go = new GameObject(name);
+            go.transform.SetParent(parent, false);
+            go.transform.localPosition = localPosition;
+            var section = go.AddComponent<ShelfSection>();
+            KMUtil.Set(section, "m_Size", size);
+            KMUtil.Set(section, "m_MaxRows", maxRows);
+            KMUtil.Set(section, "m_MaxLayers", maxLayers);
+            KMUtil.SetEnum(section, "m_Fixture", (int)fixture);
+            var trigger = go.GetComponent<BoxCollider>();
+            trigger.isTrigger = true;
+            trigger.size = size;
+            trigger.center = new Vector3(0f, size.y * 0.5f, 0f);
+
+            var tag = KMShapes.Group(go.transform, "PriceTag", tagLocalPosition);
+            var label = tag.AddComponent<WorldLabel>();
+            KMUtil.Set(label, "m_MaxDistance", 4.5f);
+            KMUtil.Set(label, "m_CheckOcclusion", true);
+            KMUtil.Set(label, "m_FrontOnly", true);
+            KMUtil.Set(label, "m_StyleClass", "price-tag");
+            KMUtil.Set(section, "m_PriceTag", label);
+            return section;
         }
 
         // ---------- shelf unit: 2.0 x 1.8 x 0.5 m, 4 boards x 2 sections, front = +z ----------
@@ -69,19 +121,8 @@ namespace KurdiMart.EditorTools
                 for (var side = 0; side < 2; side++)
                 {
                     var x = side == 0 ? -0.48f : 0.48f;
-                    var go = new GameObject($"Section{i}{(side == 0 ? "L" : "R")}");
-                    go.transform.SetParent(t, false);
-                    go.transform.localPosition = new Vector3(x, top, 0.015f);
-                    var size = new Vector3(0.94f, height, 0.47f);
-                    var section = go.AddComponent<ShelfSection>();
-                    KMUtil.Set(section, "m_Size", size);
-                    KMUtil.Set(section, "m_MaxRows", 4);
-                    KMUtil.Set(section, "m_MaxLayers", 2);
-                    var trigger = go.GetComponent<BoxCollider>();
-                    trigger.isTrigger = true;
-                    trigger.size = size;
-                    trigger.center = new Vector3(0f, size.y * 0.5f, 0f);
-                    sections.Add(section);
+                    sections.Add(AddSection(t, $"Section{i}{(side == 0 ? "L" : "R")}", new Vector3(x, top, 0.015f),
+                        new Vector3(0.94f, height, 0.47f), ProductFixture.Shelf, 4, 2, new Vector3(0f, -0.025f, 0.25f)));
                 }
             }
 
@@ -91,8 +132,114 @@ namespace KurdiMart.EditorTools
 
             var shelf = root.AddComponent<Shelf>();
             KMUtil.SetArray(shelf, "m_Sections", sections);
+            AddNetworkObject(root);
             KMUtil.MakeStatic(root);
-            return KMUtil.SavePrefab(root, KMPaths.ShelfPrefab);
+            return Save(root, KMPaths.ShelfPrefab);
+        }
+
+        static GameObject Save(GameObject root, string path)
+        {
+            var prefab = KMUtil.SavePrefab(root, path);
+            KMNetUtil.RefreshPrefab(prefab);
+            return prefab;
+        }
+
+        // ---------- upright glass-door fridge: 2.0 x 2.2 x 0.75 m, dairy and drinks ----------
+
+        static GameObject BuildFridge()
+        {
+            var root = new GameObject("Fridge_Upright");
+            var t = root.transform;
+            var visual = KMShapes.Group(t, "Visual", Vector3.zero).transform;
+            var body = KMPalette.FridgeBody;
+
+            KMShapes.Box(visual, "Plinth", new Vector3(-1f, 0f, -0.375f), new Vector3(1f, 0.15f, 0.36f), KMPalette.Rubber, null, false);
+            KMShapes.Box(visual, "Back", new Vector3(-1f, 0.15f, -0.375f), new Vector3(1f, 1.95f, -0.33f), body, null, false);
+            KMShapes.Box(visual, "Liner", new Vector3(-0.96f, 0.15f, -0.33f), new Vector3(0.96f, 1.93f, -0.32f), KMPalette.FridgeInside, null, false);
+            KMShapes.Box(visual, "Floor", new Vector3(-0.96f, 0.15f, -0.32f), new Vector3(0.96f, 0.18f, 0.32f), KMPalette.FridgeInside, null, false);
+            KMShapes.Box(visual, "SideLeft", new Vector3(-1f, 0f, -0.375f), new Vector3(-0.96f, 2.2f, 0.36f), body, null, false);
+            KMShapes.Box(visual, "SideRight", new Vector3(0.96f, 0f, -0.375f), new Vector3(1f, 2.2f, 0.36f), body, null, false);
+            KMShapes.Box(visual, "Header", new Vector3(-1f, 1.95f, -0.375f), new Vector3(1f, 2.2f, 0.37f), KMPalette.FridgeTrim, null, false);
+            KMShapes.Box(visual, "Glow", new Vector3(-0.94f, 1.9f, 0.26f), new Vector3(0.94f, 1.93f, 0.3f), KMPalette.FridgeGlow, null, false);
+
+            var sections = new List<ShelfSection>();
+            for (var i = 0; i < s_FridgeBoardTops.Length; i++)
+            {
+                var top = s_FridgeBoardTops[i];
+                if (i > 0)
+                    KMShapes.Box(visual, $"Board{i}", new Vector3(-0.96f, top - 0.02f, -0.32f), new Vector3(0.96f, top, 0.3f), KMPalette.ShelfMetal, null, false);
+                KMShapes.Box(visual, $"PriceStrip{i}", new Vector3(-0.96f, top - 0.045f, 0.3f), new Vector3(0.96f, top, 0.31f), KMPalette.PriceStrip, null, false);
+                for (var side = 0; side < 2; side++)
+                {
+                    var x = side == 0 ? -0.48f : 0.48f;
+                    sections.Add(AddSection(t, $"Section{i}{(side == 0 ? "L" : "R")}", new Vector3(x, top, -0.01f),
+                        new Vector3(0.92f, 0.38f, 0.6f), ProductFixture.Fridge, 4, 2, new Vector3(0f, -0.022f, 0.325f)));
+                }
+            }
+
+            // Two glass doors (no colliders, so the player can aim through them at the products).
+            var doors = KMShapes.Group(visual, "Doors", Vector3.zero).transform;
+            KMShapes.Box(doors, "Glass", new Vector3(-0.97f, 0.16f, 0.34f), new Vector3(0.97f, 1.94f, 0.35f), KMPalette.FridgeGlass, null, false);
+            foreach (var x in new[] { -0.98f, 0f, 0.98f })
+                KMShapes.Box(doors, $"Frame{x:0.0}", new Vector3(x - 0.025f, 0.15f, 0.33f), new Vector3(x + 0.025f, 1.95f, 0.37f), KMPalette.Metal, null, false);
+            KMShapes.Box(doors, "FrameBottom", new Vector3(-1f, 0.15f, 0.33f), new Vector3(1f, 0.19f, 0.37f), KMPalette.Metal, null, false);
+            KMShapes.Box(doors, "FrameTop", new Vector3(-1f, 1.91f, 0.33f), new Vector3(1f, 1.95f, 0.37f), KMPalette.Metal, null, false);
+            foreach (var x in new[] { -0.08f, 0.08f })
+                KMShapes.Box(doors, $"Handle{x:0.00}", new Vector3(x - 0.012f, 0.8f, 0.37f), new Vector3(x + 0.012f, 1.35f, 0.4f), KMPalette.Metal, null, false);
+
+            var blocker = KMShapes.InvisibleBox(t, "Blocker", new Vector3(0f, 1.1f, 0f), new Vector3(2f, 2.2f, 0.78f));
+            blocker.layer = KMUtil.IgnoreRaycastLayer;
+
+            var shelf = root.AddComponent<Shelf>();
+            KMUtil.SetArray(shelf, "m_Sections", sections);
+            AddNetworkObject(root);
+            KMUtil.MakeStatic(root);
+            return Save(root, KMPaths.FridgePrefab);
+        }
+
+        // ---------- chest freezer with glass lids: 2.0 x 0.88 x 0.9 m, frozen food ----------
+
+        static GameObject BuildFreezer()
+        {
+            var root = new GameObject("Freezer_Chest");
+            var t = root.transform;
+            var visual = KMShapes.Group(t, "Visual", Vector3.zero).transform;
+            var body = KMPalette.FridgeBody;
+            // A shallow well (raised false floor), so the stock sits just under the glass and is
+            // visible from a standing position, like a well-stocked supermarket freezer.
+            const float well = 0.56f;
+            const float rim = 0.85f;
+
+            KMShapes.Box(visual, "Plinth", new Vector3(-0.98f, 0f, -0.43f), new Vector3(0.98f, 0.1f, 0.43f), KMPalette.Rubber, null, false);
+            KMShapes.Box(visual, "Bottom", new Vector3(-1f, 0.1f, -0.45f), new Vector3(1f, well, 0.45f), body, null, false);
+            KMShapes.Box(visual, "WallFront", new Vector3(-1f, well, 0.39f), new Vector3(1f, rim, 0.45f), body, null, false);
+            KMShapes.Box(visual, "WallBack", new Vector3(-1f, well, -0.45f), new Vector3(1f, rim, -0.39f), body, null, false);
+            KMShapes.Box(visual, "WallLeft", new Vector3(-1f, well, -0.39f), new Vector3(-0.94f, rim, 0.39f), body, null, false);
+            KMShapes.Box(visual, "WallRight", new Vector3(0.94f, well, -0.39f), new Vector3(1f, rim, 0.39f), body, null, false);
+            KMShapes.Box(visual, "Liner", new Vector3(-0.94f, well, -0.39f), new Vector3(0.94f, well + 0.005f, 0.39f), KMPalette.FridgeInside, null, false);
+            KMShapes.Box(visual, "TrimFront", new Vector3(-1f, 0.6f, 0.45f), new Vector3(1f, 0.72f, 0.455f), KMPalette.FridgeTrim, null, false);
+            KMShapes.Box(visual, "TrimBack", new Vector3(-1f, 0.6f, -0.455f), new Vector3(1f, 0.72f, -0.45f), KMPalette.FridgeTrim, null, false);
+            KMShapes.Box(visual, "RimFront", new Vector3(-1f, rim, 0.39f), new Vector3(1f, rim + 0.02f, 0.45f), KMPalette.Metal, null, false);
+            KMShapes.Box(visual, "RimBack", new Vector3(-1f, rim, -0.45f), new Vector3(1f, rim + 0.02f, -0.39f), KMPalette.Metal, null, false);
+            KMShapes.Box(visual, "LidLeft", new Vector3(-0.96f, rim + 0.02f, -0.4f), new Vector3(0.02f, rim + 0.03f, 0.4f), KMPalette.FridgeGlass, null, false);
+            KMShapes.Box(visual, "LidRight", new Vector3(-0.02f, rim + 0.035f, -0.4f), new Vector3(0.96f, rim + 0.045f, 0.4f), KMPalette.FridgeGlass, null, false);
+
+            var sections = new List<ShelfSection>();
+            for (var i = 0; i < 3; i++)
+            {
+                var x = -0.63f + i * 0.63f;
+                sections.Add(AddSection(t, $"Section0{"LCR"[i]}", new Vector3(x, well + 0.005f, 0f),
+                    new Vector3(0.6f, 0.29f, 0.76f), ProductFixture.Freezer, 4, 2, new Vector3(0f, 0.1f, 0.46f)));
+            }
+
+            var blocker = KMShapes.InvisibleBox(t, "Blocker", new Vector3(0f, 0.45f, 0f), new Vector3(2f, 0.9f, 0.9f));
+            blocker.layer = KMUtil.IgnoreRaycastLayer;
+
+            var shelf = root.AddComponent<Shelf>();
+            KMUtil.SetArray(shelf, "m_Sections", sections);
+            AddNetworkObject(root);
+            KMUtil.MakeStatic(root);
+            return Save(root, KMPaths.FreezerPrefab);
         }
 
         // ---------- checkout counter: long side along z, cashier on +x, customers on -x ----------
@@ -120,17 +267,23 @@ namespace KurdiMart.EditorTools
             var cashier = KMShapes.Group(t, "CashierPoint", new Vector3(0.95f, 0f, 0.7f), -90f);
             var queue = KMShapes.Group(t, "QueueStart", new Vector3(-0.95f, 0f, 0.4f), 90f);
 
+            // Customers put their items on the belt here; the cashier scans them one by one.
+            var itemArea = KMShapes.Group(t, "ItemArea", new Vector3(-0.05f, 0.965f, -0.95f));
+
             var cashRegister = root.AddComponent<CashRegister>();
             KMUtil.Set(cashRegister, "m_CashierPoint", cashier.transform);
             KMUtil.Set(cashRegister, "m_QueueStart", queue.transform);
+            KMUtil.Set(cashRegister, "m_ItemArea", itemArea.transform);
+            KMUtil.Set(cashRegister, "m_ItemAreaLength", 1.0f);
 
+            AddNetworkObject(root);
             KMUtil.MakeStatic(root);
-            return KMUtil.SavePrefab(root, KMPaths.CounterPrefab);
+            return Save(root, KMPaths.CounterPrefab);
         }
 
         // ---------- the store building ----------
 
-        static GameObject BuildStore(GameObject shelfPrefab, GameObject counterPrefab, IList<ProductDefinition> products)
+        static GameObject BuildStore(Result parts)
         {
             var root = new GameObject("Store_KurdiMart");
             var t = root.transform;
@@ -167,19 +320,29 @@ namespace KurdiMart.EditorTools
             // Entrance mat.
             KMShapes.Box(shell, "EntranceMat", new Vector3(-1.4f, FloorTop, 0.35f), new Vector3(1.4f, FloorTop + 0.01f, 1.9f), KMPalette.StoreGreen, null, false);
 
-            // Interior: 12 shelf units (4 on the back wall, 2 double-sided gondolas), checkout, pallet, trash bin.
+            // Interior: 12 shelf units (4 on the back wall, 2 double-sided gondolas), 2 fridges on the
+            // left wall, 2 chest freezers on the right wall, checkout, office computer, trash bin.
             var interior = KMShapes.Group(t, "Interior", Vector3.zero).transform;
             var shelves = KMShapes.Group(interior, "Shelves", Vector3.zero).transform;
             var backZ = Depth - k_Wall - 0.25f;
             for (var i = 0; i < 4; i++)
-                PlaceInstance(shelfPrefab, shelves, $"Shelf_Back{i + 1}", new Vector3(-3f + i * 2f, FloorTop, backZ), 180f);
-            PlaceGondola(shelfPrefab, shelves, "A", -4f);
-            PlaceGondola(shelfPrefab, shelves, "B", 1f);
+                PlaceInstance(parts.ShelfPrefab, shelves, $"Shelf_Back{i + 1}", new Vector3(-3f + i * 2f, FloorTop, backZ), 180f);
+            PlaceGondola(parts.ShelfPrefab, shelves, "A", -4f);
+            PlaceGondola(parts.ShelfPrefab, shelves, "B", 1f);
 
-            PlaceInstance(counterPrefab, interior, "Checkout", new Vector3(3.55f, FloorTop, 2.6f), 0f);
+            var leftX = -hx + k_Wall + 0.38f;
+            PlaceInstance(parts.FridgePrefab, shelves, "Fridge_1", new Vector3(leftX, FloorTop, 6.6f), 90f);
+            PlaceInstance(parts.FridgePrefab, shelves, "Fridge_2", new Vector3(leftX, FloorTop, 8.65f), 90f);
+            var rightX = hx - k_Wall - 0.47f;
+            PlaceInstance(parts.FreezerPrefab, shelves, "Freezer_1", new Vector3(rightX, FloorTop, 6.2f), -90f);
+            PlaceInstance(parts.FreezerPrefab, shelves, "Freezer_2", new Vector3(rightX, FloorTop, 8.3f), -90f);
 
-            BuildPallet(interior, products);
+            PlaceInstance(parts.CounterPrefab, interior, "Checkout", new Vector3(3.55f, FloorTop, 2.6f), 0f);
+
+            BuildComputerDesk(interior, new Vector3(-hx + k_Wall + 0.42f, FloorTop, 2.6f));
             BuildTrashBin(interior);
+            BuildOpenSign(t, new Vector3(2.35f, FloorTop, 0.75f));
+            BuildOutside(t);
 
             // Everything is static except the moving door.
             BuildDoor(t);
@@ -323,48 +486,132 @@ namespace KurdiMart.EditorTools
             KMShapes.Box(shell, "SignBoard", new Vector3(-4.2f, bottom, -0.35f), new Vector3(4.2f, bottom + 1.3f, -0.05f), KMPalette.SignYellow);
             KMShapes.Box(shell, "SignBorder", new Vector3(-4.3f, bottom - 0.08f, -0.3f), new Vector3(4.3f, bottom + 1.38f, -0.06f), KMPalette.StoreGreen, null, false);
 
-            // Latin logo text; localized store names are shown by the HUD world label above.
-            var text = new GameObject("SignText");
-            text.transform.SetParent(shell, false);
-            text.transform.localPosition = new Vector3(0f, bottom + 0.65f, -0.37f);
-            text.AddComponent<MeshRenderer>();
-            var mesh = text.AddComponent<TextMesh>();
-            var font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
-            mesh.font = font;
-            mesh.text = "KurdiMart";
-            mesh.fontSize = 100;
-            mesh.characterSize = 0.1f;
-            mesh.fontStyle = FontStyle.Bold;
-            mesh.anchor = TextAnchor.MiddleCenter;
-            mesh.alignment = TextAlignment.Center;
-            mesh.color = KMUtil.Hex("#145C34");
-            if (font != null)
-                text.GetComponent<MeshRenderer>().sharedMaterial = font.material;
+            // The owner's logo and market name on a world-space UI panel (shapes Kurdish/Arabic names).
+            // World-space panels draw 100 panel pixels per meter: 820 x 124 px = 8.2 x 1.24 m, just in front of the board.
+            var sign = new GameObject(SignTextName);
+            sign.transform.SetParent(shell, false);
+            sign.transform.localPosition = new Vector3(0f, bottom + 0.65f, -0.36f);
+            var document = sign.AddComponent<UIDocument>();
+            document.panelSettings = AssetDatabase.LoadAssetAtPath<PanelSettings>(KMPaths.SignPanelSettings);
+            document.worldSpaceSizeMode = WorldSpaceSizeMode.Fixed;
+            document.worldSpaceSize = new Vector2(820f, 124f);
+            document.pivot = Pivot.Center;
+            var storeSign = sign.AddComponent<StoreSign>();
+            KMUtil.Set(storeSign, "m_Fonts", AssetDatabase.LoadAssetAtPath<UIFontSettings>(KMPaths.FontSettings));
         }
 
-        static void BuildPallet(Transform interior, IList<ProductDefinition> products)
+        /// <summary>Office desk with the ordering computer, against the left wall (screen faces into the store).</summary>
+        static void BuildComputerDesk(Transform interior, Vector3 position)
         {
-            var pallet = KMShapes.Group(interior, "StockPallet_TEMP", new Vector3(-6.2f, FloorTop, 2f));
-            var t = pallet.transform;
-            for (var i = 0; i < 3; i++)
+            var desk = KMShapes.Group(interior, "OfficeDesk", position, 90f);
+            var t = desk.transform;
+            var wood = KMPalette.DeskWood;
+            KMShapes.Box(t, "Top", new Vector3(-0.7f, 0.72f, -0.35f), new Vector3(0.7f, 0.76f, 0.35f), wood, null, false);
+            foreach (var x in new[] { -0.66f, 0.62f })
             {
-                var z = -0.45f + i * 0.45f;
-                KMShapes.Box(t, $"Plank{i}", new Vector3(-0.6f, 0.1f, z - 0.05f), new Vector3(0.6f, 0.14f, z + 0.05f), KMPalette.Pallet, null, false);
+                foreach (var z in new[] { -0.31f, 0.27f })
+                    KMShapes.Box(t, $"Leg{x:0.0}{z:0.0}", new Vector3(x, 0f, z), new Vector3(x + 0.04f, 0.72f, z + 0.04f), KMPalette.Metal, null, false);
             }
-            KMShapes.Box(t, "Runners", new Vector3(-0.6f, 0f, -0.5f), new Vector3(0.6f, 0.1f, 0.5f), KMPalette.Pallet, null, false);
-            // A stack of closed boxes so it reads as "stock".
-            KMShapes.Box(t, "Stack1", new Vector3(-0.55f, 0.14f, -0.45f), new Vector3(-0.02f, 0.5f, 0.0f), KMPalette.Cardboard, null, false);
-            KMShapes.Box(t, "Stack2", new Vector3(0.02f, 0.14f, -0.45f), new Vector3(0.55f, 0.5f, 0.0f), KMPalette.Cardboard, null, false);
-            KMShapes.Box(t, "Stack3", new Vector3(-0.3f, 0.5f, -0.4f), new Vector3(0.3f, 0.82f, 0.05f), KMPalette.Cardboard, null, false);
-            KMShapes.Box(t, "Tape3", new Vector3(-0.3f, 0.82f, -0.2f), new Vector3(0.3f, 0.825f, -0.15f), KMPalette.Tape, null, false);
+            KMShapes.Box(t, "MonitorFoot", new Vector3(-0.12f, 0.76f, -0.2f), new Vector3(0.12f, 0.775f, -0.06f), KMPalette.RegisterBody, null, false);
+            KMShapes.Box(t, "MonitorArm", new Vector3(-0.02f, 0.775f, -0.16f), new Vector3(0.02f, 0.98f, -0.12f), KMPalette.RegisterBody, null, false);
+            KMShapes.Box(t, "Monitor", new Vector3(-0.32f, 0.93f, -0.15f), new Vector3(0.32f, 1.3f, -0.11f), KMPalette.RegisterBody, null, false);
+            KMShapes.Box(t, "Screen", new Vector3(-0.3f, 0.95f, -0.11f), new Vector3(0.3f, 1.28f, -0.105f), KMPalette.RegisterScreen, null, false);
+            KMShapes.Box(t, "Keyboard", new Vector3(-0.22f, 0.76f, 0.03f), new Vector3(0.22f, 0.78f, 0.17f), KMPalette.Dark, null, false);
+            KMShapes.Box(t, "Mouse", new Vector3(0.3f, 0.76f, 0.08f), new Vector3(0.36f, 0.78f, 0.15f), KMPalette.Dark, null, false);
+            KMShapes.Box(t, "Tower", new Vector3(0.42f, 0f, -0.3f), new Vector3(0.62f, 0.45f, 0.15f), KMPalette.RegisterBody, null, false);
+            KMShapes.Box(t, "Stool", new Vector3(-0.2f, 0f, 0.55f), new Vector3(0.2f, 0.46f, 0.9f), KMPalette.Dark, null, false);
 
-            var collider = pallet.AddComponent<BoxCollider>();
-            collider.center = new Vector3(0f, 0.45f, 0f);
-            collider.size = new Vector3(1.2f, 0.9f, 1.0f);
+            var collider = desk.AddComponent<BoxCollider>();
+            collider.center = new Vector3(0f, 0.65f, 0f);
+            collider.size = new Vector3(1.4f, 1.3f, 0.7f);
+            desk.AddComponent<StoreComputer>();
+        }
 
-            var spawner = pallet.AddComponent<BoxSpawnerPallet>();
-            var list = new List<ProductDefinition>(products);
-            KMUtil.SetArray(spawner, "m_Products", list);
+        /// <summary>OPEN / CLOSED sign on a stand just inside the right shop window.</summary>
+        static void BuildOpenSign(Transform store, Vector3 position)
+        {
+            var sign = KMShapes.Group(store, "OpenSign", position);
+            var t = sign.transform;
+            KMShapes.Box(t, "Foot", new Vector3(-0.2f, 0f, -0.15f), new Vector3(0.2f, 0.04f, 0.15f), KMPalette.Dark, null, false);
+            KMShapes.Box(t, "Post", new Vector3(-0.025f, 0.04f, -0.025f), new Vector3(0.025f, 1.3f, 0.025f), KMPalette.Metal, null, false);
+
+            GameObject Side(string name, Material board, string key)
+            {
+                var side = KMShapes.Group(t, name, Vector3.zero);
+                KMShapes.Box(side.transform, "Board", new Vector3(-0.34f, 1.3f, -0.02f), new Vector3(0.34f, 1.68f, 0.02f), board, null, false);
+                KMShapes.Box(side.transform, "Frame", new Vector3(-0.36f, 1.28f, -0.015f), new Vector3(0.36f, 1.7f, 0.015f), KMPalette.StoreWhite, null, false);
+                AddSignWord(side.transform, key, new Vector3(0f, 1.49f, -0.025f), 0f);
+                AddSignWord(side.transform, key, new Vector3(0f, 1.49f, 0.025f), 180f);
+                return side;
+            }
+
+            var open = Side("OpenSide", KMPalette.SignOpen, "sign.open");
+            var closed = Side("ClosedSide", KMPalette.SignClosed, "sign.closed");
+
+            var glowGo = KMShapes.Group(t, "Glow", new Vector3(0f, 1.5f, -0.35f));
+            var glow = glowGo.AddComponent<Light>();
+            glow.type = LightType.Point;
+            glow.range = 2.2f;
+            glow.intensity = 1.2f;
+            glow.color = new Color(0.45f, 1f, 0.55f);
+            glow.shadows = LightShadows.None;
+
+            var collider = sign.AddComponent<BoxCollider>();
+            collider.center = new Vector3(0f, 0.85f, 0f);
+            collider.size = new Vector3(0.75f, 1.7f, 0.3f);
+
+            var component = sign.AddComponent<OpenSign>();
+            KMUtil.Set(component, "m_OpenSide", open);
+            KMUtil.Set(component, "m_ClosedSide", closed);
+            KMUtil.Set(component, "m_Glow", glow);
+        }
+
+        /// <summary>
+        /// One face of a sign: a localized word on a world-space UI panel (depth-tested, so the board
+        /// hides the word printed on its other side). 260 x 140 px at 0.25 scale = 0.65 x 0.35 m.
+        /// </summary>
+        static void AddSignWord(Transform parent, string key, Vector3 localPosition, float yaw)
+        {
+            var go = new GameObject("Text");
+            go.transform.SetParent(parent, false);
+            go.transform.localPosition = localPosition;
+            go.transform.localRotation = Quaternion.Euler(0f, yaw, 0f);
+            go.transform.localScale = Vector3.one * 0.25f;
+            var document = go.AddComponent<UIDocument>();
+            document.panelSettings = AssetDatabase.LoadAssetAtPath<PanelSettings>(KMPaths.SignPanelSettings);
+            document.worldSpaceSizeMode = WorldSpaceSizeMode.Fixed;
+            document.worldSpaceSize = new Vector2(260f, 140f);
+            document.pivot = Pivot.Center;
+            var text = go.AddComponent<WorldText>();
+            KMUtil.Set(text, "m_Fonts", AssetDatabase.LoadAssetAtPath<UIFontSettings>(KMPaths.FontSettings));
+            KMUtil.Set(text, "m_Key", key);
+            KMUtil.Set(text, "m_FontSize", 58f);
+        }
+
+        /// <summary>Delivery zone on the forecourt (left of the door) and the customer entrance points.</summary>
+        static void BuildOutside(Transform store)
+        {
+            var outside = KMShapes.Group(store, "Outside", Vector3.zero).transform;
+            // The drop area's origin is its corner; boxes fill it along +x and +z.
+            KMShapes.Group(outside, DeliveryDropName, new Vector3(-7.3f, 0f, -1.9f));
+            KMShapes.Box(outside, "DropZonePaint", new Vector3(-7.3f, 0f, -1.9f), new Vector3(-4.3f, 0.008f, -0.3f), KMPalette.DropZone, null, false);
+            KMShapes.Box(outside, "DropZoneInner", new Vector3(-7.15f, 0f, -1.75f), new Vector3(-4.45f, 0.01f, -0.45f), KMPalette.Concrete, null, false);
+            KMShapes.Group(outside, EntranceOutsideName, new Vector3(0f, 0f, -1.6f), 0f);
+            KMShapes.Group(outside, EntranceInsideName, new Vector3(0f, FloorTop, 2.3f), 0f);
+
+            // Evening lights over the forecourt (DayLighting switches them on after sunset).
+            var night = KMShapes.Group(store, NightLightsName, Vector3.zero).transform;
+            foreach (var x in new[] { -5f, 0f, 5f })
+            {
+                var go = KMShapes.Group(night, $"FrontLight{x:0}", new Vector3(x, 3.4f, -1.4f));
+                var light = go.AddComponent<Light>();
+                light.type = LightType.Point;
+                light.range = 7f;
+                light.intensity = 3f;
+                light.color = new Color(1f, 0.86f, 0.62f);
+                light.shadows = LightShadows.None;
+                light.enabled = false;
+            }
         }
 
         static void BuildTrashBin(Transform interior)

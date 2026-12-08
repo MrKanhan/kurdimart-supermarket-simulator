@@ -62,6 +62,35 @@ namespace KurdiMart.Core
             }
         }
 
+        const string k_PlayerName = "km.playerName";
+        public const int MaxPlayerNameLength = 16;
+
+        /// <summary>Name shown to other players. A random "Player 1234" until the player sets one.</summary>
+        public static string PlayerName
+        {
+            get
+            {
+                var name = PlayerPrefs.GetString(k_PlayerName, string.Empty);
+                if (string.IsNullOrWhiteSpace(name))
+                {
+                    name = "Player " + UnityEngine.Random.Range(1000, 10000);
+                    PlayerPrefs.SetString(k_PlayerName, name);
+                    PlayerPrefs.Save();
+                }
+                return name;
+            }
+            set
+            {
+                var clean = (value ?? string.Empty).Trim();
+                if (clean.Length > MaxPlayerNameLength)
+                    clean = clean.Substring(0, MaxPlayerNameLength);
+                if (clean.Length == 0 || clean == PlayerPrefs.GetString(k_PlayerName, string.Empty))
+                    return;
+                PlayerPrefs.SetString(k_PlayerName, clean);
+                SaveAndNotify();
+            }
+        }
+
         static void SetInt(string key, int value)
         {
             if (PlayerPrefs.HasKey(key) && PlayerPrefs.GetInt(key) == value)

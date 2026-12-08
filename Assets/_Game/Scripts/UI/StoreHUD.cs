@@ -1,7 +1,14 @@
 using System.Collections.Generic;
+using KurdiMart.Checkout;
 using KurdiMart.Core;
+using KurdiMart.Economy;
+using KurdiMart.Inventory;
 using KurdiMart.Localization;
+using KurdiMart.Net;
 using KurdiMart.Player;
+using KurdiMart.Shelves;
+using KurdiMart.Store;
+using KurdiMart.UI.Store;
 using KurdiMart.UI.Touch;
 using KurdiMart.World;
 using UnityEngine;
@@ -11,18 +18,19 @@ using UnityEngine.UIElements;
 namespace KurdiMart.UI
 {
     /// <summary>
-    /// In-game HUD (StoreHUD.uxml): crosshair, action prompts, held box, messages, world labels,
-    /// pause menu with settings, and the touch controls for phones.
+    /// In-game HUD (StoreHUD.uxml): stats bar, crosshair, action prompts, held box, messages,
+    /// world labels (price tags, names, speech bubbles), the store panels (price, order, payment,
+    /// day report), pause menu with settings, and the touch controls for phones.
+    /// It binds to this device's own player once the network spawns it.
     /// </summary>
     public sealed class StoreHUD : UIScreen
     {
         const string k_Hidden = "hidden";
-        const int k_MaxPrompts = 5;
+        const int k_MaxPrompts = 6;
+        const float k_RegisterStatusDistance = 4.5f;
 
-        [SerializeField] PlayerInputReader m_Input;
-        [SerializeField] PlayerInteractor m_Interactor;
         [SerializeField] CitySceneController m_City;
-        [SerializeField] float m_ToastSeconds = 2.2f;
+        [SerializeField] float m_ToastSeconds = 2.6f;
 
         sealed class PromptRow
         {
@@ -31,17 +39,36 @@ namespace KurdiMart.UI
             public Label Text;
         }
 
+        PlayerInputReader m_Input;
+        PlayerInteractor m_Interactor;
+
         VisualElement m_Crosshair;
         VisualElement m_PromptList;
         VisualElement m_HeldPanel;
         VisualElement m_TouchControls;
         VisualElement m_PauseOverlay;
+        VisualElement m_LoadingOverlay;
         Label m_WorldInfo;
         Label m_Hint;
         Label m_Toast;
         Label m_HeldName;
         Label m_HeldCount;
+        Label m_Money;
+        Label m_Clock;
+        Label m_Rating;
+        Label m_Level;
+        Label m_Phase;
+        Label m_RegisterStatus;
+        Label m_PauseSession;
+        Label m_BrandName;
+        StoreLogoElement m_BrandLogo;
+        (string name, int logo) m_LastBrand;
         SettingsPanel m_Settings;
+        PricePanel m_PricePanel;
+        OrderPanel m_OrderPanel;
+        PaymentPanel m_PaymentPanel;
+        DayReportPanel m_ReportPanel;
+        HudPanel[] m_Panels;
         VirtualJoystick m_Joystick;
         TouchButton m_RunButton;
         WorldLabelOverlay m_WorldLabels;
@@ -50,7 +77,8 @@ namespace KurdiMart.UI
         readonly List<InteractionPrompt> m_Prompts = new List<InteractionPrompt>();
         readonly Dictionary<PlayerAction, TouchButton> m_ActionButtons = new Dictionary<PlayerAction, TouchButton>();
 
-        (Object focused, Object section, Object box, bool open, int boxCount, int sectionCount, int language) m_LastState;
+        (Object focused, Object section, Object box, bool open, int boxCount, int sectionCount, int language, CheckoutStage stage) m_LastState;
+        (long money, int minute, int rating, int level, int xp, StorePhase phase, int language) m_LastStats;
         int m_LanguageVersion;
         float m_ToastTimer;
         bool m_Paused;
@@ -58,14 +86,33 @@ namespace KurdiMart.UI
         bool m_RunToggled;
         bool m_CursorWasLocked;
 
+        bool AnyPanelOpen
+        {
+            get
+            {
+                if (m_Panels == null)
+                    return false;
+                foreach (var panel in m_Panels)
+                {
+                    if (panel.IsOpen)
+                        return true;
+                }
+                return false;
+            }
+        }
+
+        bool Blocked => m_Paused || AnyPanelOpen;
+
         protected override void OnEnable()
         {
             base.OnEnable();
-            if (m_Input != null)
-                m_Input.ActionTriggered += OnAction;
-            if (m_Interactor != null)
-                m_Interactor.Notified += ShowToast;
+            NetworkPlayer.LocalChanged += BindPlayer;
+            StoreState.Notified += ShowToast;
+            PlayerInteractor.PriceEditRequested += OpenPricePanel;
+            StoreComputer.Opened += OpenOrderPanel;
+            CashRegister.PaymentPanelRequested += OpenPaymentPanel;
             GameSettings.Changed += ApplyTouchMode;
+            BindPlayer(NetworkPlayer.Local);
             ApplyTouchMode();
             SetPaused(false);
         }
@@ -73,12 +120,35 @@ namespace KurdiMart.UI
         protected override void OnDisable()
         {
             base.OnDisable();
+            NetworkPlayer.LocalChanged -= BindPlayer;
+            StoreState.Notified -= ShowToast;
+            PlayerInteractor.PriceEditRequested -= OpenPricePanel;
+            StoreComputer.Opened -= OpenOrderPanel;
+            CashRegister.PaymentPanelRequested -= OpenPaymentPanel;
+            GameSettings.Changed -= ApplyTouchMode;
+            BindPlayer(null);
+            SetCursorLocked(false);
+        }
+
+        void BindPlayer(NetworkPlayer player)
+        {
             if (m_Input != null)
                 m_Input.ActionTriggered -= OnAction;
             if (m_Interactor != null)
                 m_Interactor.Notified -= ShowToast;
-            GameSettings.Changed -= ApplyTouchMode;
-            SetCursorLocked(false);
+
+            m_Input = player != null ? player.Input : null;
+            m_Interactor = player != null ? player.Interactor : null;
+
+            if (m_Input != null)
+                m_Input.ActionTriggered += OnAction;
+            if (m_Interactor != null)
+                m_Interactor.Notified += ShowToast;
+
+            m_LoadingOverlay?.EnableInClassList(k_Hidden, player != null);
+            m_LastState = default;
+            ApplyTouchMode();
+            ApplyGameplayEnabled();
         }
 
         protected override void Bind(VisualElement root)
@@ -93,7 +163,20 @@ namespace KurdiMart.UI
             m_Toast = Require<Label>("toast");
             m_TouchControls = Require<VisualElement>("touchControls");
             m_PauseOverlay = Require<VisualElement>("pauseOverlay");
+            m_LoadingOverlay = Require<VisualElement>("loadingOverlay");
+            m_Money = Require<Label>("moneyLabel");
+            m_Clock = Require<Label>("clockLabel");
+            m_Rating = Require<Label>("ratingLabel");
+            m_Level = Require<Label>("levelLabel");
+            m_Phase = Require<Label>("phaseLabel");
+            m_RegisterStatus = Require<Label>("registerStatus");
+            m_PauseSession = Require<Label>("pauseSession");
+            m_BrandName = Require<Label>("brandName");
+            m_BrandLogo = new StoreLogoElement { pickingMode = PickingMode.Ignore };
+            m_BrandLogo.style.flexGrow = 1f;
+            Require<VisualElement>("brandLogo").Add(m_BrandLogo);
 
+            m_Rows.Clear();
             for (var i = 0; i < k_MaxPrompts; i++)
                 m_Rows.Add(CreatePromptRow());
 
@@ -104,6 +187,15 @@ namespace KurdiMart.UI
             m_Settings = new SettingsPanel(root.Q("settingsOverlay"));
             m_Settings.Closed += CloseSettings;
             m_Settings.Hide();
+
+            m_PricePanel = new PricePanel(root.Q("priceOverlay"), ApplyFonts);
+            m_OrderPanel = new OrderPanel(root.Q("orderOverlay"), ApplyFonts);
+            m_PaymentPanel = new PaymentPanel(root.Q("paymentOverlay"), ApplyFonts);
+            m_ReportPanel = new DayReportPanel(root.Q("reportOverlay"), ApplyFonts);
+            m_ReportPanel.MainMenuRequested += GoToMainMenu;
+            m_Panels = new HudPanel[] { m_PricePanel, m_OrderPanel, m_PaymentPanel, m_ReportPanel };
+            foreach (var panel in m_Panels)
+                panel.Closed += ApplyGameplayEnabled;
 
             Require<Button>("resumeButton").clicked += () => SetPaused(false);
             Require<Button>("pauseSettingsButton").clicked += OpenSettings;
@@ -132,7 +224,7 @@ namespace KurdiMart.UI
         void BuildTouchControls()
         {
             var lookArea = new TouchLookArea();
-            lookArea.Dragged += delta => m_Input.AddVirtualLook(delta);
+            lookArea.Dragged += delta => m_Input?.AddVirtualLook(delta);
             m_TouchControls.Insert(0, lookArea);
 
             m_Joystick = new VirtualJoystick();
@@ -144,6 +236,7 @@ namespace KurdiMart.UI
             AddActionButton(buttons, PlayerAction.TakeProduct, "#btn.take", "touch-button--take", true);
             AddActionButton(buttons, PlayerAction.OpenBox, "#btn.open", "touch-button--open", false);
             AddActionButton(buttons, PlayerAction.DropBox, "#btn.drop", "touch-button--drop", false);
+            AddActionButton(buttons, PlayerAction.SetPrice, "#btn.price", "touch-button--price", false);
 
             m_RunButton = new TouchButton("#btn.run", "touch-button--run");
             m_RunButton.Pressed += () =>
@@ -161,14 +254,14 @@ namespace KurdiMart.UI
             var button = new TouchButton(text, modifierClass);
             button.Pressed += () =>
             {
-                if (!button.Interactable || m_Paused)
+                if (!button.Interactable || Blocked || m_Input == null)
                     return;
                 if (holdToRepeat)
                     m_Input.SetVirtualHeld(action, true);
                 m_Input.Trigger(action);
             };
             if (holdToRepeat)
-                button.Released += () => m_Input.SetVirtualHeld(action, false);
+                button.Released += () => m_Input?.SetVirtualHeld(action, false);
             parent.Add(button);
             m_ActionButtons[action] = button;
         }
@@ -178,25 +271,124 @@ namespace KurdiMart.UI
             m_LanguageVersion++;
             if (m_WorldInfo != null)
                 m_WorldInfo.text = m_City != null ? m_City.GetWorldInfoText() : string.Empty;
+            if (m_PauseSession != null)
+                m_PauseSession.text = Loc.Get(SessionKey(GameSession.Mode));
             m_Settings?.Refresh();
             m_WorldLabels?.RefreshTexts();
+            ShelfSection.RefreshAllPriceTags();
+            if (m_Panels != null)
+            {
+                foreach (var panel in m_Panels)
+                    panel.RefreshTexts();
+            }
+        }
+
+        static string SessionKey(SessionMode mode)
+        {
+            switch (mode)
+            {
+                case SessionMode.LanHost: return "session.lan_host";
+                case SessionMode.LanClient: return "session.lan_client";
+                case SessionMode.OnlineHost:
+                case SessionMode.OnlineClient: return "session.online";
+                default: return "session.solo";
+            }
         }
 
         void Update()
         {
-            if (m_Input == null || m_Interactor == null)
-                return;
-
             UpdateTouchInput();
             UpdateCursor();
             if (TextsReady)
-                UpdateContext();
+            {
+                UpdateStats();
+                UpdateDayReport();
+                if (m_Interactor != null)
+                {
+                    UpdateContext();
+                    UpdateRegisterStatus();
+                }
+                if (m_Panels != null)
+                {
+                    foreach (var panel in m_Panels)
+                    {
+                        if (panel.IsOpen)
+                            panel.Tick();
+                    }
+                }
+            }
             UpdateToast();
         }
 
         void LateUpdate()
         {
-            m_WorldLabels?.Update(m_Interactor != null ? m_Interactor.ViewCamera : null);
+            m_WorldLabels?.Update(m_Interactor != null ? m_Interactor.ViewCamera : Camera.main);
+        }
+
+        // ---------- stats bar ----------
+
+        void UpdateStats()
+        {
+            var state = StoreState.Instance;
+            if (state == null)
+                return;
+            UpdateBrand(state);
+            var stats = (state.Money, state.Minute, Mathf.RoundToInt(state.Reputation * 10f), state.Level, state.Xp, state.Phase, m_LanguageVersion);
+            if (stats.Equals(m_LastStats))
+                return;
+            m_LastStats = stats;
+
+            m_Money.text = Money.Format(state.Money);
+            m_Clock.text = Loc.Format("hud.day_clock", state.Day, state.ClockText);
+            m_Rating.text = Stars(state.Reputation);
+            m_Level.text = Loc.Format("hud.level", state.Level, state.Xp, state.XpForNextLevel);
+            m_Phase.text = Loc.Get(PhaseKey(state.Phase));
+            m_Phase.EnableInClassList("stat-chip--open", state.Phase == StorePhase.Open);
+        }
+
+        /// <summary>The store's name and logo (the host's profile), next to the world info.</summary>
+        void UpdateBrand(StoreState state)
+        {
+            var brand = (state.StoreName, state.Logo.Pack());
+            if (brand.Equals(m_LastBrand))
+                return;
+            m_LastBrand = brand;
+            m_BrandName.text = string.IsNullOrWhiteSpace(brand.Item1) ? "KurdiMart" : brand.Item1;
+            m_BrandLogo.Logo = state.Logo;
+            ApplyFonts(m_BrandName);
+        }
+
+        static string PhaseKey(StorePhase phase)
+        {
+            switch (phase)
+            {
+                case StorePhase.Open: return "hud.open";
+                case StorePhase.Closing: return "hud.closing";
+                case StorePhase.DayOver: return "hud.day_over";
+                default: return "hud.closed";
+            }
+        }
+
+        static string Stars(float reputation)
+        {
+            var full = Mathf.Clamp(Mathf.RoundToInt(reputation), 0, 5);
+            return new string('★', full) + new string('☆', 5 - full) + $" {reputation:0.0}";
+        }
+
+        void UpdateDayReport()
+        {
+            var state = StoreState.Instance;
+            var dayOver = state != null && state.Phase == StorePhase.DayOver;
+            if (dayOver && !m_ReportPanel.IsOpen)
+            {
+                CloseAllPanels();
+                m_ReportPanel.Open();
+                ApplyGameplayEnabled();
+            }
+            else if (!dayOver && m_ReportPanel.IsOpen)
+            {
+                m_ReportPanel.Close();
+            }
         }
 
         // ---------- prompts, held box, crosshair, touch button states ----------
@@ -205,6 +397,7 @@ namespace KurdiMart.UI
         {
             var box = m_Interactor.HeldBox;
             var section = m_Interactor.FocusedSection;
+            var register = m_Interactor.Focused as CashRegister;
             var state = (
                 m_Interactor.Focused as Object,
                 (Object)section,
@@ -212,7 +405,8 @@ namespace KurdiMart.UI
                 box != null && box.IsOpen,
                 box != null ? box.Count : -1,
                 section != null ? section.Count : -1,
-                m_LanguageVersion);
+                m_LanguageVersion,
+                register != null ? register.Stage : CheckoutStage.Idle);
 
             if (state.Equals(m_LastState))
                 return;
@@ -243,6 +437,26 @@ namespace KurdiMart.UI
                 pair.Value.Interactable = m_Interactor.CanPerform(pair.Key);
         }
 
+        void UpdateRegisterStatus()
+        {
+            string text = null;
+            var position = m_Interactor.transform.position;
+            foreach (var register in CashRegister.All)
+            {
+                if (register == null || register.Stage == CheckoutStage.Idle)
+                    continue;
+                if (Vector3.Distance(position, register.CashierPoint.position) <= k_RegisterStatusDistance)
+                {
+                    text = register.GetStatusText();
+                    break;
+                }
+            }
+            var show = !string.IsNullOrEmpty(text) && !Blocked;
+            m_RegisterStatus.EnableInClassList(k_Hidden, !show);
+            if (show && m_RegisterStatus.text != text)
+                m_RegisterStatus.text = text;
+        }
+
         static string KeyLabel(PlayerAction action)
         {
             switch (action)
@@ -252,6 +466,7 @@ namespace KurdiMart.UI
                 case PlayerAction.TakeProduct: return Loc.Get("key.rmb");
                 case PlayerAction.OpenBox: return "R";
                 case PlayerAction.DropBox: return "G";
+                case PlayerAction.SetPrice: return "T";
                 default: return string.Empty;
             }
         }
@@ -274,6 +489,47 @@ namespace KurdiMart.UI
             m_ToastTimer -= Time.unscaledDeltaTime;
             if (m_ToastTimer <= 0f)
                 m_Toast.RemoveFromClassList("toast--visible");
+        }
+
+        // ---------- panels ----------
+
+        void OpenPricePanel(ProductDefinition product)
+        {
+            if (Blocked || m_PricePanel == null)
+                return;
+            m_PricePanel.Open(product);
+            ApplyGameplayEnabled();
+        }
+
+        void OpenOrderPanel(StoreComputer computer)
+        {
+            if (Blocked || m_OrderPanel == null)
+                return;
+            m_OrderPanel.Open();
+            ApplyGameplayEnabled();
+        }
+
+        void OpenPaymentPanel(CashRegister register)
+        {
+            if (Blocked || m_PaymentPanel == null)
+                return;
+            m_PaymentPanel.Open(register);
+            ApplyGameplayEnabled();
+        }
+
+        void CloseAllPanels()
+        {
+            if (m_Panels == null)
+                return;
+            foreach (var panel in m_Panels)
+                panel.Close();
+        }
+
+        void ApplyGameplayEnabled()
+        {
+            if (m_Input != null)
+                m_Input.GameplayEnabled = !Blocked;
+            UpdateCursor();
         }
 
         // ---------- touch controls ----------
@@ -301,7 +557,9 @@ namespace KurdiMart.UI
 
         void UpdateTouchInput()
         {
-            var active = m_TouchVisible && !m_Paused;
+            if (m_Input == null)
+                return;
+            var active = m_TouchVisible && !Blocked;
             m_Input.VirtualMove = active && m_Joystick != null ? m_Joystick.Value : Vector2.zero;
             m_Input.VirtualSprint = active && m_RunToggled;
         }
@@ -317,6 +575,14 @@ namespace KurdiMart.UI
                 CloseSettings();
                 return;
             }
+            // Escape closes an open panel first (the day report stays until the next day starts).
+            if (m_PricePanel.IsOpen || m_OrderPanel.IsOpen || m_PaymentPanel.IsOpen)
+            {
+                m_PricePanel.Close();
+                m_OrderPanel.Close();
+                m_PaymentPanel.Close();
+                return;
+            }
             SetPaused(!m_Paused);
         }
 
@@ -326,9 +592,7 @@ namespace KurdiMart.UI
             m_PauseOverlay?.EnableInClassList(k_Hidden, !paused);
             if (!paused)
                 m_Settings?.Hide();
-            if (m_Input != null)
-                m_Input.GameplayEnabled = !paused;
-            UpdateCursor();
+            ApplyGameplayEnabled();
         }
 
         void OpenSettings()
@@ -340,18 +604,22 @@ namespace KurdiMart.UI
         void CloseSettings()
         {
             m_Settings.Hide();
-            m_PauseOverlay.EnableInClassList(k_Hidden, !m_Paused);
+            if (m_Paused)
+                m_PauseOverlay.RemoveFromClassList(k_Hidden);
         }
 
         void GoToMainMenu()
         {
             SetCursorLocked(false);
-            SceneLoader.Load(SceneNames.MainMenu);
+            if (GameNetwork.Instance != null && GameNetwork.Instance.IsRunning)
+                GameNetwork.Instance.Leave();
+            else
+                SceneLoader.Load(SceneNames.MainMenu);
         }
 
         void UpdateCursor()
         {
-            var wantLocked = !m_TouchVisible && !m_Paused;
+            var wantLocked = !m_TouchVisible && !Blocked && m_Input != null;
             if (!wantLocked)
             {
                 SetCursorLocked(false);

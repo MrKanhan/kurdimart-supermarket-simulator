@@ -13,6 +13,7 @@ namespace KurdiMart.Player
         TakeProduct,
         OpenBox,
         DropBox,
+        SetPrice,
         Pause
     }
 
@@ -78,6 +79,7 @@ namespace KurdiMart.Player
             AddButton(PlayerAction.TakeProduct, "<Mouse>/rightButton", "<Gamepad>/leftTrigger");
             AddButton(PlayerAction.OpenBox, "<Keyboard>/r", "<Gamepad>/buttonWest");
             AddButton(PlayerAction.DropBox, "<Keyboard>/g", "<Keyboard>/q", "<Gamepad>/buttonEast");
+            AddButton(PlayerAction.SetPrice, "<Keyboard>/t", "<Gamepad>/buttonNorth");
             AddButton(PlayerAction.Pause, "<Keyboard>/escape", "<Gamepad>/start");
         }
 

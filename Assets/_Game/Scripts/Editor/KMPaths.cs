@@ -33,14 +33,28 @@ namespace KurdiMart.EditorTools
         public const string PlayerPrefab = Prefabs + "/Player.prefab";
         public const string ShelfPrefab = StorePrefabs + "/Shelf_Standard.prefab";
         public const string CounterPrefab = StorePrefabs + "/Checkout_Counter.prefab";
+        public const string FridgePrefab = StorePrefabs + "/Fridge_Upright.prefab";
+        public const string FreezerPrefab = StorePrefabs + "/Freezer_Chest.prefab";
         public const string StorePrefab = StorePrefabs + "/Store_KurdiMart.prefab";
+        public const string ProductUnitPrefabs = ProductPrefabs + "/Units";
+        public const string ProductBoxPrefabs = ProductPrefabs + "/Boxes";
+        public const string NetPrefabs = Prefabs + "/Net";
+        public const string NetworkRootPrefab = NetPrefabs + "/NetworkRoot.prefab";
+        public const string CustomerPrefab = Prefabs + "/Customers/Customer.prefab";
 
         public const string ScriptableObjects = Game + "/ScriptableObjects";
         public const string Products = ScriptableObjects + "/Products";
+        public const string ProductCatalogAsset = ScriptableObjects + "/ProductCatalog.asset";
+        public const string ProductsTsv = ScriptableObjects + "/Source/products.tsv";
         public const string WorldCatalog = ScriptableObjects + "/WorldCatalog.asset";
+
+        // Product labels: drawn by a PowerShell + GDI+ tool (Windows Editor only), cached by hash.
+        public const string ProductLabels = Game + "/Art/Products/Labels";
+        public const string LabelTool = "Tools/Generate-ProductLabels.ps1";
 
         public const string UI = Game + "/UI";
         public const string PanelSettings = UI + "/KurdiMartPanelSettings.asset";
+        public const string SignPanelSettings = UI + "/KurdiMartSignPanelSettings.asset";
         public const string FontSettings = UI + "/UIFontSettings.asset";
 
         public const string Scenes = Game + "/Scenes";

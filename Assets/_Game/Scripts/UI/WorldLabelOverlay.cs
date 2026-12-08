@@ -19,6 +19,9 @@ namespace KurdiMart.UI
             public WorldLabel Source;
             public Label Label;
             public bool Occluded;
+            public int Version;
+            public int StyleVersion;
+            public string StyleClass;
         }
 
         readonly VisualElement m_Container;
@@ -75,11 +78,30 @@ namespace KurdiMart.UI
                               && viewport.x > -0.2f && viewport.x < 1.2f
                               && viewport.y > -0.2f && viewport.y < 1.2f
                               && !string.IsNullOrEmpty(entry.Label.text);
+                if (visible && source.FrontOnly && Vector3.Dot(source.transform.forward, cameraPosition - position) <= 0f)
+                    visible = false;
 
                 if (visible && source.CheckOcclusion && checkOcclusion)
                     entry.Occluded = Physics.Linecast(cameraPosition, position, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore);
                 if (source.CheckOcclusion && entry.Occluded)
                     visible = false;
+
+                if (m_TextsReady && entry.Version != source.Version)
+                {
+                    entry.Version = source.Version;
+                    entry.Label.text = source.GetText();
+                    visible &= !string.IsNullOrEmpty(entry.Label.text);
+                }
+
+                if (entry.StyleVersion != source.StyleVersion)
+                {
+                    entry.StyleVersion = source.StyleVersion;
+                    if (!string.IsNullOrEmpty(entry.StyleClass))
+                        entry.Label.RemoveFromClassList(entry.StyleClass);
+                    entry.StyleClass = source.StyleClass;
+                    if (!string.IsNullOrEmpty(entry.StyleClass))
+                        entry.Label.AddToClassList(entry.StyleClass);
+                }
 
                 SetVisible(entry.Label, visible);
                 if (!visible)
@@ -96,10 +118,10 @@ namespace KurdiMart.UI
         void SyncEntries()
         {
             var all = WorldLabel.All;
-            if (all.Count == m_SyncedCount)
+            if (WorldLabel.SetVersion == m_SyncedCount)
                 return;
 
-            m_SyncedCount = all.Count;
+            m_SyncedCount = WorldLabel.SetVersion;
             m_Container.Clear();
             m_Entries.Clear();
             foreach (var source in all)
@@ -108,12 +130,14 @@ namespace KurdiMart.UI
                 label.AddToClassList("world-label");
                 if (source.Highlight)
                     label.AddToClassList("world-label--highlight");
+                if (!string.IsNullOrEmpty(source.StyleClass))
+                    label.AddToClassList(source.StyleClass);
                 label.AddToClassList(UIFontSettings.BoldClass);
                 if (m_TextsReady)
                     label.text = source.GetText();
                 m_Container.Add(label);
                 m_ApplyFonts?.Invoke(label);
-                m_Entries.Add(new Entry { Source = source, Label = label });
+                m_Entries.Add(new Entry { Source = source, Label = label, Version = source.Version, StyleVersion = source.StyleVersion, StyleClass = source.StyleClass });
             }
         }
 

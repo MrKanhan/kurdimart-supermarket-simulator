@@ -28,6 +28,8 @@
                 <ui:Label text="#menu.subtitle" class="brand-subtitle" />
                 <ui:VisualElement class="menu-buttons">
                     <ui:Button name="playButton" text="#menu.play" class="km-button km-button--primary km-bold" />
+                    <ui:Button name="profileButton" text="#menu.profile" class="km-button" />
+                    <ui:Button name="leaderboardButton" text="#menu.leaderboards" class="km-button" />
                     <ui:Button name="settingsButton" text="#menu.settings" class="km-button" />
                     <ui:Button name="quitButton" text="#menu.quit" class="km-button km-button--ghost" />
                 </ui:VisualElement>
@@ -84,7 +86,87 @@
                     <ui:VisualElement class="shopfront__base" picking-mode="Ignore" />
                 </ui:VisualElement>
             </ui:VisualElement>
+            <ui:Button name="profileChip" class="profile-chip">
+                <ui:VisualElement name="chipLogo" class="profile-chip__logo" picking-mode="Ignore" />
+                <ui:VisualElement class="profile-chip__text" picking-mode="Ignore">
+                    <ui:Label name="chipName" class="profile-chip__name km-bold" picking-mode="Ignore" />
+                    <ui:Label name="chipInfo" class="profile-chip__info" picking-mode="Ignore" />
+                </ui:VisualElement>
+            </ui:Button>
             <ui:Label name="versionLabel" class="version" picking-mode="Ignore" />
+            <ui:Label name="menuNotice" class="menu-notice hidden" picking-mode="Ignore" />
+        </ui:VisualElement>
+
+        <!-- How to play: single player, local network (LAN) or online worlds. -->
+        <ui:VisualElement name="playScreen" class="screen hidden">
+            <ui:VisualElement class="screen-header">
+                <ui:Label text="#play.title" class="screen-title km-bold" />
+                <ui:VisualElement class="name-row">
+                    <ui:Label text="#play.your_name" class="name-row__label" />
+                    <ui:TextField name="playerNameField" class="km-input name-row__field" max-length="16" />
+                </ui:VisualElement>
+            </ui:VisualElement>
+            <ui:VisualElement class="mode-cards">
+                <ui:VisualElement class="km-panel mode-card mode-card--small">
+                    <ui:Label text="1" class="mode-card__icon km-bold" />
+                    <ui:Label text="#play.solo" class="mode-card__title km-bold" />
+                    <ui:Label text="#play.solo_desc" class="mode-card__desc" />
+                    <ui:Button name="soloButton" text="#play.solo_button" class="km-button km-button--primary km-bold" />
+                </ui:VisualElement>
+                <ui:VisualElement class="km-panel mode-card mode-card--small">
+                    <ui:Label text="LAN" class="mode-card__icon mode-card__icon--join km-bold" />
+                    <ui:Label text="#play.lan" class="mode-card__title km-bold" />
+                    <ui:Label text="#play.lan_desc" class="mode-card__desc" />
+                    <ui:Button name="lanHostButton" text="#play.lan_host" class="km-button km-button--primary km-bold" />
+                    <ui:Button name="lanJoinButton" text="#play.lan_join" class="km-button km-bold" />
+                </ui:VisualElement>
+                <ui:VisualElement class="km-panel mode-card mode-card--small">
+                    <ui:Label text="@" class="mode-card__icon mode-card__icon--online km-bold" />
+                    <ui:Label text="#play.online" class="mode-card__title km-bold" />
+                    <ui:Label text="#play.online_desc" class="mode-card__desc" />
+                    <ui:Button name="onlineButton" text="#play.online_button" class="km-button km-bold" />
+                    <ui:Label name="onlineStatus" class="online-status" />
+                </ui:VisualElement>
+            </ui:VisualElement>
+            <ui:VisualElement class="screen-footer">
+                <ui:Button name="playBackButton" text="#common.back" class="km-button km-button--ghost back-button" />
+            </ui:VisualElement>
+        </ui:VisualElement>
+
+        <!-- Save slots for single player and LAN host (saved on this device). -->
+        <ui:VisualElement name="slotScreen" class="screen hidden">
+            <ui:VisualElement class="screen-header">
+                <ui:Label name="slotTitle" class="screen-title km-bold" />
+                <ui:Label text="#slots.subtitle" class="screen-subtitle" />
+            </ui:VisualElement>
+            <ui:VisualElement name="slotList" class="slot-list" />
+            <ui:VisualElement class="name-row name-row--center">
+                <ui:Label text="#slots.store_name" class="name-row__label" />
+                <ui:TextField name="storeNameField" class="km-input name-row__field" max-length="24" />
+            </ui:VisualElement>
+            <ui:Label name="slotMessage" class="join-message join-message--error join-message--center hidden" />
+            <ui:VisualElement class="screen-footer">
+                <ui:Button name="slotBackButton" text="#common.back" class="km-button km-button--ghost back-button" />
+            </ui:VisualElement>
+        </ui:VisualElement>
+
+        <!-- Join a game on the local network: found games and manual IP. -->
+        <ui:VisualElement name="lanJoinScreen" class="screen hidden">
+            <ui:VisualElement class="screen-header">
+                <ui:Label text="#lan.title" class="screen-title km-bold" />
+                <ui:Label text="#lan.subtitle" class="screen-subtitle" />
+            </ui:VisualElement>
+            <ui:ScrollView name="lanList" class="lan-list" />
+            <ui:Label name="lanEmpty" text="#lan.searching" class="lan-empty" />
+            <ui:VisualElement class="name-row name-row--center">
+                <ui:Label text="#lan.ip" class="name-row__label" />
+                <ui:TextField name="lanIpField" class="km-input name-row__field" max-length="21" />
+                <ui:Button name="lanIpJoinButton" text="#lan.join" class="km-button km-button--primary km-bold" />
+            </ui:VisualElement>
+            <ui:Label name="lanMessage" class="join-message join-message--center hidden" />
+            <ui:VisualElement class="screen-footer">
+                <ui:Button name="lanBackButton" text="#common.back" class="km-button km-button--ghost back-button" />
+            </ui:VisualElement>
         </ui:VisualElement>
 
         <!-- World list: 10 online worlds (cards are created in code). -->
@@ -124,6 +206,57 @@
             <ui:VisualElement class="screen-footer">
                 <ui:Button name="modeBackButton" text="#common.back" class="km-button km-button--ghost back-button" />
                 <ui:Label text="#mode.offline_note" class="offline-note" />
+            </ui:VisualElement>
+        </ui:VisualElement>
+
+        <!-- Profile: the market's name, logo and career stats. -->
+        <ui:VisualElement name="profileScreen" class="screen hidden">
+            <ui:VisualElement class="screen-header">
+                <ui:Label text="#profile.title" class="screen-title km-bold" />
+                <ui:Label text="#profile.subtitle" class="screen-subtitle" />
+            </ui:VisualElement>
+            <ui:VisualElement class="profile-body">
+                <ui:VisualElement class="km-panel profile-card">
+                    <ui:VisualElement name="profileLogo" class="profile-logo" />
+                    <ui:Label name="profileStoreName" class="profile-card__name km-bold" />
+                    <ui:Label name="profileOwner" class="profile-card__owner" />
+                    <ui:Label name="profileSummary" class="profile-card__summary" />
+                </ui:VisualElement>
+                <ui:ScrollView class="km-panel profile-editor">
+                    <ui:Label text="#profile.store_name" class="profile-section km-bold" />
+                    <ui:TextField name="profileNameField" class="km-input" />
+                    <ui:Label text="#profile.emblem" class="profile-section km-bold" />
+                    <ui:VisualElement name="profileEmblems" class="choice-grid" />
+                    <ui:Label text="#profile.shape" class="profile-section km-bold" />
+                    <ui:VisualElement name="profileShapes" class="choice-grid" />
+                    <ui:Label text="#profile.badge_color" class="profile-section km-bold" />
+                    <ui:VisualElement name="profileBackgrounds" class="choice-grid" />
+                    <ui:Label text="#profile.emblem_color" class="profile-section km-bold" />
+                    <ui:VisualElement name="profileForegrounds" class="choice-grid" />
+                </ui:ScrollView>
+                <ui:VisualElement class="km-panel profile-stats">
+                    <ui:Label text="#profile.career" class="profile-section km-bold" />
+                    <ui:VisualElement name="profileStats" class="stat-list" />
+                </ui:VisualElement>
+            </ui:VisualElement>
+            <ui:VisualElement class="screen-footer">
+                <ui:Button name="profileBackButton" text="#common.back" class="km-button km-button--ghost back-button" />
+                <ui:Button name="profileSaveButton" text="#profile.save" class="km-button km-button--primary km-bold" />
+                <ui:Label name="profileSaved" text="#profile.saved" class="profile-saved hidden" />
+            </ui:VisualElement>
+        </ui:VisualElement>
+
+        <!-- Leaderboards: the player's stores against the other supermarkets of the city. -->
+        <ui:VisualElement name="leaderboardScreen" class="screen hidden">
+            <ui:VisualElement class="screen-header">
+                <ui:Label text="#board.title" class="screen-title km-bold" />
+                <ui:Label text="#board.subtitle" class="screen-subtitle" />
+            </ui:VisualElement>
+            <ui:VisualElement name="boardTabs" class="board-tabs" />
+            <ui:ScrollView name="boardList" class="km-panel board-list" />
+            <ui:VisualElement class="screen-footer">
+                <ui:Button name="boardBackButton" text="#common.back" class="km-button km-button--ghost back-button" />
+                <ui:Label name="boardNote" class="board-note" />
             </ui:VisualElement>
         </ui:VisualElement>
 

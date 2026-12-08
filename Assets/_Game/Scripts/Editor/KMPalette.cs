@@ -103,6 +103,16 @@ namespace KurdiMart.EditorTools
         public static Material RegisterScreen => Get("register_screen", () => KMMaterials.Emissive("register_screen", KMUtil.Hex("#7FD1F5"), 1.2f));
         public static Material Pallet => Solid("pallet_wood", "#B08355", 0.15f);
         public static Material TrashBin => Solid("trash_bin", "#2F9E44", 0.3f);
+        public static Material FridgeBody => Solid("fridge_body", "#EEF1F4", 0.55f, 0.15f);
+        public static Material FridgeInside => Solid("fridge_inside", "#DCE3EA", 0.4f, 0.1f);
+        public static Material FridgeTrim => Solid("fridge_trim", "#1C6FB8", 0.4f);
+        public static Material FridgeGlow => Get("fridge_glow", () => KMMaterials.Emissive("fridge_glow", KMUtil.Hex("#E8F4FF"), 2.2f));
+        public static Material FridgeGlass => Get("fridge_glass", () => KMMaterials.Glass("fridge_glass", KMUtil.Hex("#DDF0FA"), 0.14f));
+        public static Material Rubber => Solid("rubber", "#1F2326", 0.2f);
+        public static Material DeskWood => Solid("desk_wood", "#8A6A4A", 0.3f);
+        public static Material SignOpen => Solid("sign_open", "#2B8A3E", 0.4f);
+        public static Material SignClosed => Solid("sign_closed", "#C92A2A", 0.4f);
+        public static Material DropZone => Solid("drop_zone", "#F2B705", 0.3f);
 
         // ---------- products and boxes ----------
         public static Material Cardboard => Solid("cardboard", "#C89B66", 0.1f);

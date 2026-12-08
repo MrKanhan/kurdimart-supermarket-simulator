@@ -1,0 +1,432 @@
+/* Phase 2 store UI: stats bar, register status, price / order / payment / day report panels,
+   price tags, name tags and customer speech bubbles. */
+
+/* ---------- stats bar ---------- */
+
+.hud-top__left {
+    flex-direction: column;
+    align-items: flex-start;
+    flex-shrink: 0;
+}
+
+/* One row that never wraps; the key hints on the right give way instead. */
+.stats-bar {
+    flex-direction: row;
+    flex-wrap: nowrap;
+    align-items: flex-start;
+    margin-bottom: 8px;
+}
+
+/* Second row: the store's logo + name, then the world/plot info. */
+.hud-subrow {
+    flex-direction: row;
+    align-items: center;
+}
+
+.brand-chip {
+    flex-direction: row;
+    align-items: center;
+    margin-right: 8px;
+    padding: 4px 14px 4px 6px;
+    border-radius: 12px;
+    background-color: var(--km-panel);
+}
+
+.brand-chip__logo {
+    width: 34px;
+    height: 34px;
+    margin-right: 8px;
+}
+
+.brand-chip__name {
+    font-size: 20px;
+    color: var(--km-cream);
+    -unity-text-align: middle-left;
+}
+
+.hud-top > .hud-hint {
+    flex-shrink: 1;
+    margin-left: 24px;
+}
+
+.stat-chip {
+    margin-right: 8px;
+    margin-bottom: 6px;
+    padding: 6px 16px;
+    border-radius: 12px;
+    background-color: var(--km-panel);
+    font-size: 24px;
+    color: var(--km-cream);
+}
+
+.stat-chip--money {
+    color: var(--km-yellow);
+    font-size: 28px;
+}
+
+.stat-chip--rating {
+    color: var(--km-yellow);
+}
+
+.stat-chip--phase {
+    background-color: rgba(201, 42, 42, 0.92);
+}
+
+.stat-chip--open {
+    background-color: var(--km-green);
+}
+
+.hud-chip--small {
+    font-size: 18px;
+    padding: 4px 14px;
+}
+
+.held-panel {
+    top: 150px;
+}
+
+.register-status {
+    position: absolute;
+    left: 50%;
+    bottom: 230px;
+    translate: -50% 0;
+    padding: 10px 26px;
+    border-radius: 14px;
+    border-width: 2px;
+    border-color: var(--km-yellow);
+    background-color: var(--km-panel);
+    font-size: 26px;
+    color: var(--km-cream);
+    -unity-text-align: middle-center;
+}
+
+/* ---------- world labels: price tags, name tags, bubbles ---------- */
+
+.world-label.price-tag {
+    translate: -50% 0;
+    padding: 2px 8px;
+    border-radius: 4px;
+    background-color: #FFE066;
+    color: #1D2B22;
+    font-size: 15px;
+    white-space: normal;
+    -unity-text-align: middle-center;
+}
+
+.world-label.name-tag {
+    background-color: rgba(30, 140, 78, 0.9);
+    font-size: 20px;
+}
+
+.world-label.bubble {
+    max-width: 420px;
+    padding: 10px 18px;
+    border-radius: 18px;
+    border-width: 2px;
+    border-color: rgba(0, 0, 0, 0.15);
+    background-color: #FFFFFF;
+    color: #1D2B22;
+    font-size: 22px;
+    white-space: normal;
+}
+
+.world-label.bubble--happy {
+    border-color: #2F9E44;
+    background-color: #EBFBEE;
+}
+
+.world-label.bubble--angry {
+    border-color: #E03131;
+    background-color: #FFF0F0;
+    color: #A61E1E;
+}
+
+.world-label.bubble--confused {
+    border-color: #F08C00;
+    background-color: #FFF9DB;
+}
+
+.world-label.bubble--laughing {
+    border-color: #7048E8;
+    background-color: #F3F0FF;
+}
+
+/* ---------- shared panel parts ---------- */
+
+.loading-overlay {
+    background-color: #0A3A22;
+}
+
+.store-panel {
+    min-width: 760px;
+    max-width: 1500px;
+    max-height: 980px;
+}
+
+.panel-subtitle {
+    font-size: 30px;
+    color: var(--km-cream);
+    margin-bottom: 14px;
+    -unity-text-align: middle-center;
+}
+
+.panel-advice {
+    margin: 10px 0;
+    font-size: 22px;
+    color: rgba(255, 248, 231, 0.75);
+    white-space: normal;
+    -unity-text-align: middle-center;
+}
+
+.panel-buttons {
+    flex-direction: row;
+    justify-content: center;
+    margin-top: 14px;
+}
+
+.panel-buttons .km-button {
+    margin: 8px 8px;
+    min-width: 200px;
+}
+
+.panel-header {
+    flex-direction: row;
+    justify-content: space-between;
+    align-items: center;
+    flex-shrink: 0;
+}
+
+.panel-header__money {
+    font-size: 30px;
+    color: var(--km-yellow);
+    white-space: nowrap;
+    flex-shrink: 0;
+    margin-left: 16px;
+}
+
+.info-grid {
+    margin: 6px 0;
+}
+
+.info-row {
+    flex-direction: row;
+    justify-content: space-between;
+    padding: 6px 4px;
+    border-bottom-width: 1px;
+    border-color: var(--km-line);
+}
+
+.info-row__key {
+    font-size: 24px;
+    color: rgba(255, 248, 231, 0.8);
+}
+
+.info-row__value {
+    font-size: 26px;
+    color: var(--km-cream);
+    margin-left: 40px;
+}
+
+.info-row__value--highlight {
+    color: var(--km-yellow);
+    font-size: 32px;
+}
+
+.stepper {
+    flex-direction: row;
+    justify-content: center;
+    align-items: center;
+    margin: 16px 0 6px 0;
+}
+
+.km-root .stepper__button {
+    min-width: 110px;
+    margin: 0 6px;
+    padding: 4px 14px;
+}
+
+.stepper__value {
+    min-width: 260px;
+    font-size: 42px;
+    color: var(--km-yellow);
+    -unity-text-align: middle-center;
+}
+
+/* ---------- order panel ---------- */
+
+.order-panel {
+    width: 1300px;
+    height: 900px;
+}
+
+.order-list {
+    flex-grow: 1;
+    margin: 8px 0;
+}
+
+.order-tabs {
+    flex-direction: row;
+    flex-wrap: wrap;
+    flex-shrink: 0;
+    margin-top: 8px;
+}
+
+.km-root .order-tab {
+    min-height: 46px;
+    margin: 0 8px 8px 0;
+    padding: 0 18px;
+    font-size: 20px;
+    border-radius: 26px;
+    background-color: rgba(255, 248, 231, 0.08);
+    color: var(--km-cream);
+}
+
+.km-root .order-tab--active {
+    background-color: var(--km-yellow);
+    color: #1B1B1B;
+}
+
+.order-row--hidden {
+    display: none;
+}
+
+.order-row {
+    flex-direction: row;
+    align-items: center;
+    padding: 8px 10px;
+    margin-bottom: 6px;
+    border-radius: 12px;
+    background-color: rgba(255, 248, 231, 0.06);
+}
+
+.order-row--locked {
+    opacity: 0.45;
+}
+
+.order-row__swatch {
+    width: 14px;
+    height: 54px;
+    border-radius: 7px;
+    margin-right: 14px;
+}
+
+.order-row__text {
+    flex-grow: 1;
+}
+
+.order-row__name {
+    font-size: 26px;
+    color: var(--km-cream);
+}
+
+.order-row__details {
+    font-size: 19px;
+    color: rgba(255, 248, 231, 0.7);
+}
+
+.order-row__qty {
+    min-width: 60px;
+    font-size: 30px;
+    color: var(--km-yellow);
+    -unity-text-align: middle-center;
+}
+
+.km-root .order-row__button {
+    min-width: 64px;
+    min-height: 56px;
+    margin: 0 4px;
+    padding: 0 10px;
+    font-size: 30px;
+}
+
+.order-footer {
+    flex-direction: row;
+    align-items: center;
+    justify-content: flex-end;
+}
+
+.order-footer__total {
+    flex-grow: 1;
+    font-size: 30px;
+    color: var(--km-yellow);
+}
+
+.order-footer .km-button {
+    margin-left: 12px;
+    min-width: 200px;
+}
+
+/* ---------- payment panel ---------- */
+
+.payment-panel {
+    width: 980px;
+}
+
+.payment-entry {
+    margin: 12px 0;
+    padding: 10px;
+    border-radius: 14px;
+    background-color: rgba(0, 0, 0, 0.35);
+    font-size: 48px;
+    color: var(--km-yellow);
+    -unity-text-align: middle-center;
+}
+
+.money-grid,
+.keypad {
+    flex-direction: row;
+    flex-wrap: wrap;
+    justify-content: center;
+}
+
+.km-root .banknote {
+    width: 200px;
+    min-height: 90px;
+    margin: 6px;
+    padding: 4px;
+    border-radius: 10px;
+    border-width: 3px;
+    border-color: rgba(0, 0, 0, 0.25);
+    font-size: 30px;
+    color: #1D2B22;
+}
+
+.km-root .banknote--250 { background-color: #B9D7A4; }
+.km-root .banknote--500 { background-color: #A5C8E8; }
+.km-root .banknote--1000 { background-color: #E8C6A5; }
+.km-root .banknote--5000 { background-color: #C9B2DE; }
+.km-root .banknote--10000 { background-color: #9FD7C9; }
+.km-root .banknote--25000 { background-color: #F0D58A; }
+.km-root .banknote--50000 { background-color: #E8A5B8; }
+
+.km-root .key {
+    width: 150px;
+    min-height: 80px;
+    margin: 5px;
+    font-size: 34px;
+}
+
+/* ---------- day report ---------- */
+
+.report-panel {
+    width: 860px;
+}
+
+.report-profit {
+    margin-top: 16px;
+    font-size: 40px;
+    color: var(--km-yellow);
+    -unity-text-align: middle-center;
+}
+
+.report-profit--loss {
+    color: #FF8787;
+}
+
+.touch-button--price {
+    right: 360px;
+    bottom: 170px;
+    width: 96px;
+    height: 96px;
+    border-radius: 48px;
+}

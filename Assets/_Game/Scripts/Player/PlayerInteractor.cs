@@ -21,8 +21,10 @@ namespace KurdiMart.Player
     }
 
     /// <summary>
-    /// Looks at what is under the crosshair and performs the player's actions:
-    /// pick up / open / put down boxes, place products on shelves and take them back.
+    /// Runs on the local player only. Looks at what is under the crosshair and asks the host to
+    /// perform the player's actions (pick up / open / put down boxes, fill and empty shelves,
+    /// scan, set prices). The host checks every request; this side only pre-checks to show
+    /// prompts and helpful messages.
     /// </summary>
     public sealed class PlayerInteractor : MonoBehaviour
     {
@@ -38,18 +40,30 @@ namespace KurdiMart.Player
         bool m_HasHit;
         PlayerAction? m_RepeatAction;
         float m_RepeatTimer;
+        float m_ReleaseRequestedAt = -10f;
 
         public ProductBox HeldBox { get; private set; }
         public IInteractable Focused { get; private set; }
         public ShelfSection FocusedSection { get; private set; }
         public Camera ViewCamera => m_Camera;
+        public PlayerInputReader Input => m_Input;
 
         /// <summary>Raised with an already-localized message for the HUD toast.</summary>
         public event Action<string> Notified;
 
+        /// <summary>Raised when the player wants to change the price of a product (T / "Price" button).</summary>
+        public static event Action<ProductDefinition> PriceEditRequested;
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        static void ResetStatics() => PriceEditRequested = null;
+
         void OnEnable() => m_Input.ActionTriggered += OnAction;
 
-        void OnDisable() => m_Input.ActionTriggered -= OnAction;
+        void OnDisable()
+        {
+            m_Input.ActionTriggered -= OnAction;
+            m_RepeatAction = null;
+        }
 
         void Update()
         {
@@ -103,6 +117,12 @@ namespace KurdiMart.Player
             Perform(m_RepeatAction.Value, false);
         }
 
+        bool WaitingForRelease => HeldBox != null && Time.unscaledTime - m_ReleaseRequestedAt < 1f;
+
+        ProductDefinition FocusedPriceProduct =>
+            FocusedSection != null && FocusedSection.Count > 0 ? FocusedSection.Product :
+            HeldBox != null ? HeldBox.Product : null;
+
         public bool CanPerform(PlayerAction action)
         {
             switch (action)
@@ -111,11 +131,13 @@ namespace KurdiMart.Player
                     return Focused != null && Focused.CanInteract(this);
                 case PlayerAction.OpenBox:
                 case PlayerAction.DropBox:
-                    return HeldBox != null;
+                    return HeldBox != null && !WaitingForRelease;
                 case PlayerAction.PlaceProduct:
                     return HeldBox != null && HeldBox.IsOpen && !HeldBox.IsEmpty && FocusedSection != null;
                 case PlayerAction.TakeProduct:
                     return HeldBox != null && HeldBox.IsOpen && FocusedSection != null && FocusedSection.Count > 0;
+                case PlayerAction.SetPrice:
+                    return FocusedPriceProduct != null;
                 default:
                     return false;
             }
@@ -127,6 +149,9 @@ namespace KurdiMart.Player
             prompts.Clear();
             if (Focused != null && Focused.CanInteract(this))
                 prompts.Add(new InteractionPrompt(PlayerAction.Interact, Focused.GetPrompt(this)));
+
+            if (FocusedSection != null && FocusedSection.Count > 0)
+                prompts.Add(new InteractionPrompt(PlayerAction.SetPrice, Loc.Format("prompt.set_price", FocusedSection.Product.DisplayName)));
 
             if (HeldBox == null)
                 return;
@@ -152,11 +177,11 @@ namespace KurdiMart.Player
                         Focused.Interact(this);
                     break;
                 case PlayerAction.OpenBox:
-                    if (HeldBox != null)
-                        HeldBox.SetOpen(!HeldBox.IsOpen);
+                    if (HeldBox != null && !WaitingForRelease)
+                        HeldBox.RequestToggleOpen();
                     break;
                 case PlayerAction.DropBox:
-                    if (HeldBox != null)
+                    if (HeldBox != null && !WaitingForRelease)
                         PutDownHeldBox();
                     break;
                 case PlayerAction.PlaceProduct:
@@ -164,6 +189,11 @@ namespace KurdiMart.Player
                     break;
                 case PlayerAction.TakeProduct:
                     TryTake(notify);
+                    break;
+                case PlayerAction.SetPrice:
+                    var product = FocusedPriceProduct;
+                    if (product != null)
+                        PriceEditRequested?.Invoke(product);
                     break;
             }
         }
@@ -188,14 +218,16 @@ namespace KurdiMart.Player
                 case ShelfAcceptResult.OtherProduct:
                     Notify(notify, "msg.shelf_other");
                     return;
+                case ShelfAcceptResult.WrongFixture:
+                    Notify(notify, HeldBox.Product.Fixture == ProductFixture.Freezer ? "msg.needs_freezer" : "msg.needs_fridge");
+                    return;
                 case ShelfAcceptResult.Full:
                 case ShelfAcceptResult.DoesNotFit:
                     Notify(notify, "msg.shelf_full");
                     return;
             }
 
-            if (HeldBox.TryTakeOne(out var product) && !FocusedSection.TryAdd(product))
-                HeldBox.TryPutOne(product);
+            FocusedSection.RequestPlace();
         }
 
         void TryTake(bool notify)
@@ -207,9 +239,7 @@ namespace KurdiMart.Player
                 Notify(notify, "msg.open_first");
                 return;
             }
-
-            var product = FocusedSection.Product;
-            if (HeldBox.Product != product)
+            if (HeldBox.Product != FocusedSection.Product)
             {
                 Notify(notify, "msg.box_other");
                 return;
@@ -220,24 +250,17 @@ namespace KurdiMart.Player
                 return;
             }
 
-            if (FocusedSection.TryRemove(out var removed))
-                HeldBox.TryPutOne(removed);
+            FocusedSection.RequestTake();
         }
 
-        public void PickUp(ProductBox box)
-        {
-            if (HeldBox != null || box == null)
-                return;
-            HeldBox = box;
-            box.AttachTo(m_HoldPoint);
-        }
+        // ---------- box in hands (set by the box when the host confirms) ----------
 
-        /// <summary>Takes the held box out of the player's hands without placing it (e.g. trash).</summary>
-        public ProductBox ReleaseHeldBox()
+        public void OnBoxAttached(ProductBox box) => HeldBox = box;
+
+        public void OnBoxDetached(ProductBox box)
         {
-            var box = HeldBox;
-            HeldBox = null;
-            return box;
+            if (HeldBox == box)
+                HeldBox = null;
         }
 
         void PutDownHeldBox()
@@ -251,8 +274,8 @@ namespace KurdiMart.Player
                 var position = m_Hit.point + Vector3.up * 0.005f;
                 if (box.IsSpaceFree(position, yaw))
                 {
-                    HeldBox = null;
-                    box.PlaceAt(position, yaw);
+                    m_ReleaseRequestedAt = Time.unscaledTime;
+                    box.RequestRelease(position, yaw, Vector3.zero);
                     return;
                 }
             }
@@ -265,8 +288,8 @@ namespace KurdiMart.Player
                 return;
             }
 
-            HeldBox = null;
-            box.Drop(dropPosition, yaw, m_Camera.transform.forward * 1.2f);
+            m_ReleaseRequestedAt = Time.unscaledTime;
+            box.RequestRelease(dropPosition, yaw, m_Camera.transform.forward * 1.2f);
         }
 
         public void Notify(string key) => Notify(true, key);

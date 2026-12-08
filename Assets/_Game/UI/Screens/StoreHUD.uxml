@@ -2,14 +2,30 @@
     <ui:Template name="SettingsPanel" src="SettingsPanel.uxml" />
     <Style src="Common.uss" />
     <Style src="HUD.uss" />
+    <Style src="StorePanels.uss" />
     <ui:VisualElement name="hudRoot" class="km-root hud-root" picking-mode="Ignore">
-        <!-- Floating names above stores, plots and places (filled in code). -->
+        <!-- Floating names, price tags and speech bubbles (filled in code). -->
         <ui:VisualElement name="worldLabels" class="world-labels" picking-mode="Ignore" />
 
         <ui:VisualElement name="crosshair" class="crosshair" picking-mode="Ignore" />
 
         <ui:VisualElement class="hud-top" picking-mode="Ignore">
-            <ui:Label name="worldInfo" class="hud-chip km-bold" picking-mode="Ignore" />
+            <ui:VisualElement class="hud-top__left" picking-mode="Ignore">
+                <ui:VisualElement name="statsBar" class="stats-bar" picking-mode="Ignore">
+                    <ui:Label name="moneyLabel" class="stat-chip stat-chip--money km-bold" picking-mode="Ignore" />
+                    <ui:Label name="clockLabel" class="stat-chip km-bold" picking-mode="Ignore" />
+                    <ui:Label name="ratingLabel" class="stat-chip stat-chip--rating km-bold" picking-mode="Ignore" />
+                    <ui:Label name="levelLabel" class="stat-chip km-bold" picking-mode="Ignore" />
+                    <ui:Label name="phaseLabel" class="stat-chip stat-chip--phase km-bold" picking-mode="Ignore" />
+                </ui:VisualElement>
+                <ui:VisualElement class="hud-subrow" picking-mode="Ignore">
+                    <ui:VisualElement name="brandChip" class="brand-chip" picking-mode="Ignore">
+                        <ui:VisualElement name="brandLogo" class="brand-chip__logo" picking-mode="Ignore" />
+                        <ui:Label name="brandName" class="brand-chip__name km-bold" picking-mode="Ignore" />
+                    </ui:VisualElement>
+                    <ui:Label name="worldInfo" class="hud-chip hud-chip--small" picking-mode="Ignore" />
+                </ui:VisualElement>
+            </ui:VisualElement>
             <ui:Label name="hintLabel" text="#hud.hint_pc" class="hud-hint" picking-mode="Ignore" />
         </ui:VisualElement>
 
@@ -18,6 +34,7 @@
             <ui:Label name="heldCount" class="held-panel__count km-bold" picking-mode="Ignore" />
         </ui:VisualElement>
 
+        <ui:Label name="registerStatus" class="register-status km-bold hidden" picking-mode="Ignore" />
         <ui:Label name="toast" class="toast km-bold" picking-mode="Ignore" />
 
         <!-- "[E] Pick up box" rows (filled in code). -->
@@ -30,12 +47,112 @@
             <ui:Button name="pauseButton" text="II" class="touch-pause km-bold" />
         </ui:VisualElement>
 
+        <!-- Shown until this device's player has spawned in the store. -->
+        <ui:VisualElement name="loadingOverlay" class="overlay loading-overlay">
+            <ui:Label text="#hud.loading" class="km-title km-bold" />
+        </ui:VisualElement>
+
+        <!-- Price tag editor (T while looking at a shelf). -->
+        <ui:VisualElement name="priceOverlay" class="overlay hidden">
+            <ui:VisualElement class="km-panel store-panel price-panel">
+                <ui:Label text="#price.title" class="km-title km-bold" />
+                <ui:Label name="priceProduct" class="panel-subtitle km-bold" />
+                <ui:VisualElement class="info-grid">
+                    <ui:VisualElement class="info-row">
+                        <ui:Label text="#price.cost" class="info-row__key" />
+                        <ui:Label name="priceCost" class="info-row__value km-bold" />
+                    </ui:VisualElement>
+                    <ui:VisualElement class="info-row">
+                        <ui:Label text="#price.market" class="info-row__key" />
+                        <ui:Label name="priceMarket" class="info-row__value km-bold" />
+                    </ui:VisualElement>
+                    <ui:VisualElement class="info-row">
+                        <ui:Label text="#price.profit" class="info-row__key" />
+                        <ui:Label name="priceProfit" class="info-row__value km-bold" />
+                    </ui:VisualElement>
+                </ui:VisualElement>
+                <ui:VisualElement class="stepper">
+                    <ui:Button name="priceMinus1000" text="-1000" class="km-button stepper__button" />
+                    <ui:Button name="priceMinus" text="-250" class="km-button stepper__button" />
+                    <ui:Label name="priceValue" class="stepper__value km-bold" />
+                    <ui:Button name="pricePlus" text="+250" class="km-button stepper__button" />
+                    <ui:Button name="pricePlus1000" text="+1000" class="km-button stepper__button" />
+                </ui:VisualElement>
+                <ui:Label name="priceAdvice" class="panel-advice" />
+                <ui:VisualElement class="panel-buttons">
+                    <ui:Button name="priceMarketButton" text="#price.use_market" class="km-button km-button--ghost" />
+                    <ui:Button name="priceCancel" text="#common.cancel" class="km-button km-button--ghost" />
+                    <ui:Button name="priceSave" text="#price.save" class="km-button km-button--primary km-bold" />
+                </ui:VisualElement>
+            </ui:VisualElement>
+        </ui:VisualElement>
+
+        <!-- Stock ordering on the office computer. -->
+        <ui:VisualElement name="orderOverlay" class="overlay hidden">
+            <ui:VisualElement class="km-panel store-panel order-panel">
+                <ui:VisualElement class="panel-header">
+                    <ui:Label text="#order.title" class="km-title km-bold" />
+                    <ui:Label name="orderMoney" class="panel-header__money km-bold" />
+                </ui:VisualElement>
+                <ui:VisualElement name="orderTabs" class="order-tabs" />
+                <ui:ScrollView name="orderList" class="order-list" />
+                <ui:VisualElement class="order-footer">
+                    <ui:Label name="orderTotal" class="order-footer__total km-bold" />
+                    <ui:Button name="orderClose" text="#common.close" class="km-button km-button--ghost" />
+                    <ui:Button name="orderBuy" text="#order.buy" class="km-button km-button--primary km-bold" />
+                </ui:VisualElement>
+            </ui:VisualElement>
+        </ui:VisualElement>
+
+        <!-- Payment at the register: cash change or card amount. -->
+        <ui:VisualElement name="paymentOverlay" class="overlay hidden">
+            <ui:VisualElement class="km-panel store-panel payment-panel">
+                <ui:Label name="paymentTitle" class="km-title km-bold" />
+                <ui:VisualElement class="info-grid">
+                    <ui:VisualElement class="info-row">
+                        <ui:Label text="#pay.total" class="info-row__key" />
+                        <ui:Label name="paymentTotal" class="info-row__value km-bold" />
+                    </ui:VisualElement>
+                    <ui:VisualElement name="paymentPaidRow" class="info-row">
+                        <ui:Label text="#pay.paid" class="info-row__key" />
+                        <ui:Label name="paymentPaid" class="info-row__value km-bold" />
+                    </ui:VisualElement>
+                    <ui:VisualElement name="paymentDueRow" class="info-row">
+                        <ui:Label text="#pay.change_due" class="info-row__key" />
+                        <ui:Label name="paymentDue" class="info-row__value info-row__value--highlight km-bold" />
+                    </ui:VisualElement>
+                </ui:VisualElement>
+                <ui:Label name="paymentEntry" class="payment-entry km-bold" />
+                <ui:VisualElement name="cashButtons" class="money-grid" />
+                <ui:VisualElement name="cardButtons" class="keypad" />
+                <ui:VisualElement class="panel-buttons">
+                    <ui:Button name="paymentClear" text="#pay.clear" class="km-button km-button--ghost" />
+                    <ui:Button name="paymentClose" text="#common.close" class="km-button km-button--ghost" />
+                    <ui:Button name="paymentConfirm" class="km-button km-button--primary km-bold" />
+                </ui:VisualElement>
+            </ui:VisualElement>
+        </ui:VisualElement>
+
+        <!-- End of the day. -->
+        <ui:VisualElement name="reportOverlay" class="overlay hidden">
+            <ui:VisualElement class="km-panel store-panel report-panel">
+                <ui:Label name="reportTitle" class="km-title km-bold" />
+                <ui:VisualElement name="reportRows" class="info-grid" />
+                <ui:Label name="reportProfit" class="report-profit km-bold" />
+                <ui:VisualElement class="panel-buttons">
+                    <ui:Button name="reportMenu" text="#pause.main_menu" class="km-button km-button--ghost" />
+                    <ui:Button name="reportNextDay" text="#report.next_day" class="km-button km-button--primary km-bold" />
+                </ui:VisualElement>
+            </ui:VisualElement>
+        </ui:VisualElement>
+
         <ui:VisualElement name="pauseOverlay" class="overlay hidden">
             <ui:VisualElement class="km-panel pause-panel">
                 <ui:Label text="#pause.title" class="km-title km-bold" />
+                <ui:Label name="pauseSession" class="panel-subtitle" />
                 <ui:Button name="resumeButton" text="#pause.resume" class="km-button km-button--primary km-bold" />
                 <ui:Button name="pauseSettingsButton" text="#menu.settings" class="km-button" />
-                <ui:Button name="mainMenuButton" text="#pause.main_menu" class="km-button km-button--ghost" />
+                <ui:Button name="mainMenuButton" text="#pause.save_quit" class="km-button km-button--ghost" />
             </ui:VisualElement>
         </ui:VisualElement>
 

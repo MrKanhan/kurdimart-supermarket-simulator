@@ -1,30 +1,21 @@
 using KurdiMart.Localization;
-using KurdiMart.Player;
 using UnityEngine;
 
 namespace KurdiMart.World
 {
     /// <summary>
-    /// Entry point of the City scene: reads the menu choice (WorldSession) and places the player
-    /// at their supermarket. Phase 1 is offline, so the player's store is always plot 1.
+    /// Entry point of the City scene: knows the plots and which one is the player's store.
+    /// Players are spawned by the network PlayerSpawner at the store's spawn point.
+    /// Until the online world backend exists (Phase 5/6) the store is always plot 1.
     /// </summary>
     public sealed class CitySceneController : MonoBehaviour
     {
         [SerializeField] WorldCatalog m_Worlds;
-        [SerializeField] FirstPersonController m_Player;
         [SerializeField] SupermarketPlot[] m_Plots;
 
         public SupermarketPlot PlayerPlot { get; private set; }
 
-        void Start()
-        {
-            PlayerPlot = FindPlayerPlot();
-            if (PlayerPlot != null && PlayerPlot.SpawnPoint != null && m_Player != null)
-            {
-                var spawn = PlayerPlot.SpawnPoint;
-                m_Player.Teleport(spawn.position, spawn.eulerAngles.y);
-            }
-        }
+        void Awake() => PlayerPlot = FindPlayerPlot();
 
         SupermarketPlot FindPlayerPlot()
         {

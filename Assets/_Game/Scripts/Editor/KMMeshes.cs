@@ -47,7 +47,7 @@ namespace KurdiMart.EditorTools
             s_Library = null;
         }
 
-        static void AddToLibrary(Mesh mesh)
+        internal static void AddToLibrary(Mesh mesh)
         {
             if (s_Library == null)
                 Begin();

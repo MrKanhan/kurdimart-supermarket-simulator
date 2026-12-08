@@ -97,6 +97,9 @@ namespace KurdiMart.EditorTools
         public static void Set(Object target, string name, Vector3 value) =>
             Edit(target, so => Find(so, name).vector3Value = value);
 
+        public static void Set(Object target, string name, Vector2 value) =>
+            Edit(target, so => Find(so, name).vector2Value = value);
+
         public static void Set(Object target, string name, Vector3Int value) =>
             Edit(target, so => Find(so, name).vector3IntValue = value);
 

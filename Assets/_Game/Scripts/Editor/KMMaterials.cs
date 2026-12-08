@@ -22,6 +22,14 @@ namespace KurdiMart.EditorTools
         public static Material Glass(string name, Color color, float alpha) =>
             Make(name, color, 0.92f, 0f, null, 1f, null, alpha);
 
+        /// <summary>Printed label texture shown once (no tiling).</summary>
+        public static Material Label(string name, Texture2D texture, float smoothness, float metallic = 0f) =>
+            Make(name, UnityEngine.Color.white, smoothness, metallic, texture, 1f, null, 1f);
+
+        /// <summary>See-through bottle or jar body; smoothness sets how glassy it looks.</summary>
+        public static Material Clear(string name, Color color, float alpha, float smoothness) =>
+            Make(name, color, smoothness, 0f, null, 1f, null, alpha);
+
         static Material Make(string name, Color color, float smoothness, float metallic, Texture2D texture,
             float tileMeters, Color? emission, float alpha)
         {

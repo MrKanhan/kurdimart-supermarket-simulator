@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
@@ -6,20 +7,21 @@ using UnityEngine;
 namespace KurdiMart.EditorTools
 {
     /// <summary>
-    /// KurdiMart > Build Phase 1 Content: generates every Phase 1 asset and scene from code, so the
-    /// project can be rebuilt at any time. Safe to run again (assets keep their GUIDs; the two scenes
-    /// are regenerated).
+    /// KurdiMart > Build Game Content: generates every asset and scene from code (products and their
+    /// labels, store, prefabs, network setup, City and MainMenu), so the project can be rebuilt at any
+    /// time. Safe to run again (assets keep their GUIDs; the two scenes are regenerated).
     /// </summary>
-    internal static class KMBuildMenu
+    public static class KMBuildMenu
     {
-        [MenuItem("KurdiMart/Build Phase 1 Content", priority = 0)]
-        static void BuildPhase1()
+        [MenuItem("KurdiMart/Build Game Content", priority = 0)]
+        static void BuildFromMenu()
         {
             const string message =
                 "This creates or updates:\n\n" +
                 "• Localization (English, Arabic, Kurdish Sorani) and all UI strings\n" +
-                "• Products, delivery boxes, shelf, checkout and store prefabs\n" +
-                "• The player, UI panel settings and the world list\n" +
+                "• 214 products with printed labels, delivery boxes\n" +
+                "• Shelves, fridges, freezers, checkout and the store\n" +
+                "• The player, customers, network setup, UI panel settings and the world list\n" +
                 "• The City and MainMenu scenes (they are REPLACED: manual edits to them are lost)\n\n" +
                 "Continue?";
             if (!EditorUtility.DisplayDialog("KurdiMart", message, "Build", "Cancel"))
@@ -27,6 +29,19 @@ namespace KurdiMart.EditorTools
             if (!EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo())
                 return;
 
+            if (Build())
+                EditorUtility.DisplayDialog("KurdiMart", "Game content is ready.\n\nThe MainMenu scene is open: press Play.", "OK");
+            else
+                EditorUtility.DisplayDialog("KurdiMart", "Build failed. See the Console for details.", "OK");
+        }
+
+        /// <summary>
+        /// Builds every generated asset and both scenes without any dialog (for automation:
+        /// unity command script eval "KurdiMart.EditorTools.KMBuildMenu.Build()"). Unsaved changes
+        /// in the open scenes are discarded. Returns true on success.
+        /// </summary>
+        public static bool Build()
+        {
             var started = DateTime.Now;
             try
             {
@@ -36,40 +51,57 @@ namespace KurdiMart.EditorTools
                 KMPalette.Reset();
                 KMMeshes.Begin();
 
-                Progress("Products and boxes", 0.15f);
-                var products = KMProductBuilder.Build();
+                Progress("Products, labels and boxes (first run draws ~200 labels)", 0.1f);
+                var catalog = KMProductBuilder.Build();
 
-                Progress("Store, shelves and checkout", 0.3f);
-                var store = KMStoreBuilder.Build(products);
-
-                Progress("UI assets", 0.4f);
+                // UI assets first: the store's front sign is a world-space UI panel.
+                Progress("UI assets", 0.33f);
                 var ui = KMSceneBuilder.BuildUIAssets();
 
-                Progress("Player", 0.45f);
-                var player = KMSceneBuilder.BuildPlayer();
+                Progress("Store, shelves, fridges and checkout", 0.36f);
+                var store = KMStoreBuilder.Build();
+                SetHumanoidAgentRadius(0.32f);
 
-                Progress("City scene (this takes a moment)", 0.55f);
-                KMSceneBuilder.BuildCityScene(store.StorePrefab, player, products, ui);
+                Progress("Player and customers", 0.45f);
+                var player = KMSceneBuilder.BuildPlayer();
+                var customer = KMSceneBuilder.BuildCustomer();
+
+                Progress("Network prefabs", 0.5f);
+                var networked = new List<GameObject> { player, customer };
+                foreach (var product in catalog.Products)
+                {
+                    if (product != null && product.BoxPrefab != null)
+                        networked.Add(product.BoxPrefab.gameObject);
+                }
+                var prefabList = KMNetUtil.EnsurePrefabList(networked.ToArray());
+                AssetDatabase.SaveAssets();
+                KMSceneBuilder.BuildNetworkRoot(catalog, prefabList);
+
+                Progress("City scene (this takes a moment)", 0.6f);
+                KMSceneBuilder.BuildCityScene(ui);
 
                 Progress("Main menu scene", 0.85f);
                 KMSceneBuilder.BuildMainMenuScene(ui);
                 KMSceneBuilder.SetBuildScenes();
 
-                Progress("Saving", 0.95f);
+                Progress("Saving", 0.9f);
                 KMMeshes.End();
                 AssetDatabase.SaveAssets();
                 AssetDatabase.Refresh();
 
+                Progress("Network ids", 0.95f);
+                KMSceneBuilder.FinalizeNetworkScenes();
+                AssetDatabase.SaveAssets();
+
                 EditorSceneManager.OpenScene(KMPaths.MainMenuScene, OpenSceneMode.Single);
                 var seconds = (DateTime.Now - started).TotalSeconds;
-                Debug.Log($"[KurdiMart] Phase 1 content built in {seconds:0.0} s.");
-                EditorUtility.DisplayDialog("KurdiMart",
-                    "Phase 1 content is ready.\n\nThe MainMenu scene is open: press Play.", "OK");
+                Debug.Log($"[KurdiMart] Game content built in {seconds:0.0} s.");
+                return true;
             }
             catch (Exception e)
             {
                 Debug.LogException(e);
-                EditorUtility.DisplayDialog("KurdiMart", "Build failed:\n" + e.Message + "\n\nSee the Console for details.", "OK");
+                return false;
             }
             finally
             {
@@ -77,7 +109,30 @@ namespace KurdiMart.EditorTools
             }
         }
 
+        /// <summary>
+        /// Narrower aisles need a thinner "Humanoid" agent than Unity's default 0.5 m radius
+        /// (shelf aisles are about 1.2 m, the checkout lane about 0.9 m).
+        /// </summary>
+        static void SetHumanoidAgentRadius(float radius)
+        {
+            var assets = AssetDatabase.LoadAllAssetsAtPath("ProjectSettings/NavMeshAreas.asset");
+            if (assets == null || assets.Length == 0 || assets[0] == null)
+            {
+                Debug.LogWarning("[KurdiMart] NavMesh project settings not found; agent radius unchanged.");
+                return;
+            }
+            var settings = new SerializedObject(assets[0]);
+            var list = settings.FindProperty("m_Settings");
+            if (list == null || list.arraySize == 0)
+                return;
+            var humanoid = list.GetArrayElementAtIndex(0);
+            humanoid.FindPropertyRelative("agentRadius").floatValue = radius;
+            humanoid.FindPropertyRelative("agentHeight").floatValue = 1.8f;
+            humanoid.FindPropertyRelative("agentClimb").floatValue = 0.3f;
+            settings.ApplyModifiedPropertiesWithoutUndo();
+        }
+
         static void Progress(string step, float value) =>
-            EditorUtility.DisplayProgressBar("KurdiMart: Build Phase 1 Content", step, value);
+            EditorUtility.DisplayProgressBar("KurdiMart: Build Game Content", step, value);
     }
 }

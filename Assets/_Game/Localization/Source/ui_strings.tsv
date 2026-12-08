@@ -48,7 +48,7 @@ roast.off	Off	إيقاف	ناچالاک
 roast.mild	Mild	خفيف	سووک
 roast.savage	Savage	قاسٍ	توند
 touch.auto	Auto	تلقائي	خۆکار
-hud.hint_pc	WASD move · Shift run · E use · Left click place · Right click take back · R open box · G put down · Esc menu	WASD للحركة · Shift للركض · E للاستخدام · النقر الأيسر للوضع · النقر الأيمن للاسترجاع · R فتح الصندوق · G وضعه أرضاً · Esc القائمة	WASD جووڵە · Shift ڕاکردن · E بەکارهێنان · کلیکی چەپ دانان · کلیکی ڕاست هەڵگرتنەوە · R کردنەوەی سندووق · G دانانەوە · Esc لیست
+hud.hint_pc	WASD move · Shift run · E use · Left click place · Right click take back · R open box · G put down · T price · Esc menu	WASD للحركة · Shift للركض · E للاستخدام · النقر الأيسر للوضع · النقر الأيمن للاسترجاع · R فتح الصندوق · G وضعه أرضاً · T السعر · Esc القائمة	WASD جووڵە · Shift ڕاکردن · E بەکارهێنان · کلیکی چەپ دانان · کلیکی ڕاست هەڵگرتنەوە · R کردنەوەی سندووق · G دانانەوە · T نرخ · Esc لیست
 hud.world_info	{0} · Plot {1} · Offline	{0} · القطعة {1} · غير متصل	{0} · زەوی {1} · ئۆفلاین
 key.lmb	L-click	نقر أيسر	کلیکی چەپ
 key.rmb	R-click	نقر أيمن	کلیکی ڕاست
@@ -60,7 +60,6 @@ prompt.open_box	Open box	افتح الصندوق	سندووقەکە بکەرەو
 prompt.close_box	Close box	أغلق الصندوق	سندووقەکە دابخە
 prompt.put_down	Put box down	ضع الصندوق أرضاً	سندووقەکە دابنێ
 prompt.use_register	Use cash register	استخدم صندوق الدفع	کاشێرەکە بەکاربهێنە
-prompt.spawn_box	Take a stock box (test)	خذ صندوق بضاعة (تجربة)	سندووقێکی کاڵا وەربگرە (تاقیکردنەوە)
 prompt.trash	Throw away empty box	ارمِ الصندوق الفارغ	سندووقە بەتاڵەکە فڕێ بدە
 msg.open_first	Open the box first.	افتح الصندوق أولاً.	سەرەتا سندووقەکە بکەرەوە.
 msg.box_empty	The box is empty.	الصندوق فارغ.	سندووقەکە بەتاڵە.
@@ -69,7 +68,6 @@ msg.shelf_other	This shelf holds a different product.	هذا الرف عليه �
 msg.box_full	The box is full.	الصندوق ممتلئ.	سندووقەکە پڕە.
 msg.box_other	This box holds a different product.	هذا الصندوق فيه منتج آخر.	ئەم سندووقە کاڵایەکی تری تێدایە.
 msg.cant_put_down	No room to put the box down here.	لا مكان لوضع الصندوق هنا.	شوێن نییە بۆ دانانی سندووقەکە لێرە.
-msg.register_soon	Customers arrive in the next update.	الزبائن يصلون في التحديث القادم.	کڕیاران لە نوێکردنەوەی داهاتوودا دێن.
 msg.too_many_boxes	Too many boxes around. Stock or throw some away first.	صناديق كثيرة جداً. رتّب بعضها أو ارمها أولاً.	سندووق زۆرە. سەرەتا هەندێکیان ڕێکبخە یان فڕێیان بدە.
 msg.box_trashed	Empty box thrown away.	تم رمي الصندوق الفارغ.	سندووقە بەتاڵەکە فڕێدرا.
 msg.need_empty_box	Only empty boxes go in the trash.	فقط الصناديق الفارغة تُرمى في القمامة.	تەنها سندووقی بەتاڵ دەچێتە ناو زبڵدانەکە.
@@ -82,11 +80,213 @@ btn.take	Take	خذ	هەڵگرتن
 btn.open	Open	افتح	کردنەوە
 btn.drop	Drop	أنزل	دانانەوە
 btn.run	Run	اركض	ڕاکردن
-label.your_store	KurdiMart · your store	كوردي مارت · متجرك	کوردی مارت · فرۆشگاکەت
+label.your_store	Your store	متجرك	فرۆشگاکەت
 label.plot_free	Plot {0} · For sale	القطعة {0} · للبيع	زەوی {0} · بۆ فرۆشتن
 label.vehicle_shop	Cars & Bikes (coming soon)	سيارات ودراجات (قريباً)	ئۆتۆمبێل و پاسکیل (بەم زووانە)
 label.park	City Park	حديقة المدينة	پارکی شار
-product.water	Chya Water 500 ml	مياه جيا 500 مل	ئاوی چیا 500 مل
-product.cola	Kani Cola 330 ml	كاني كولا 330 مل	کانی کۆلا 330 مل
-product.tea	Baran Black Tea	شاي باران الأسود	چای ڕەشی باران
-product.rice	Gulan Rice 1 kg	أرز كولان 1 كغم	برنجی گوڵان 1 کیلۆ
+common.cancel	Cancel	إلغاء	هەڵوەشاندنەوە
+common.close	Close	إغلاق	داخستن
+money.format	{0} IQD	{0} د.ع	{0} دینار
+net.error_start	Could not start the game.	تعذّر بدء اللعبة.	نەتوانرا یارییەکە دەست پێ بکات.
+net.error_port	The network port is busy. Close other copies of the game and try again.	منفذ الشبكة مشغول. أغلق النسخ الأخرى من اللعبة وحاول مجدداً.	پۆرتی تۆڕەکە سەرقاڵە. کۆپییەکانی تری یارییەکە دابخە و دووبارە هەوڵ بدەوە.
+net.error_version	That store runs a different version of the game.	هذا المتجر يعمل بإصدار مختلف من اللعبة.	ئەو فرۆشگایە وەشانێکی جیاوازی یارییەکە بەکاردێنێت.
+net.error_full	That store is full.	هذا المتجر ممتلئ.	ئەو فرۆشگایە پڕە.
+net.error_private	That is a private solo store.	هذا متجر فردي خاص.	ئەوە فرۆشگایەکی تاکەکەسیی تایبەتە.
+net.host_left	The host closed the store.	أغلق المضيف المتجر.	خانەخوێ فرۆشگاکەی داخست.
+net.error_connect	Could not connect to the store.	تعذّر الاتصال بالمتجر.	نەتوانرا پەیوەندی بە فرۆشگاکەوە بکرێت.
+msg.store_opened	The store is open! Customers are on their way.	المتجر مفتوح! الزبائن في الطريق.	فرۆشگاکە کراوەیە! کڕیاران لە ڕێگادان.
+msg.store_closing	Closing: no new customers. Serve the ones still inside.	جارٍ الإغلاق: لا زبائن جدد. اخدم من بقي في الداخل.	داخستن: کڕیاری نوێ نایەت. خزمەتی ئەوانە بکە کە هێشتا لە ناوەوەن.
+msg.closing_time	It's 22:00, closing time.	الساعة 22:00، وقت الإغلاق.	کاتژمێر 22:00ە، کاتی داخستنە.
+msg.level_up	Level up! You are now level {0}.	ترقية! أنت الآن في المستوى {0}.	ئاستت بەرز بووەوە! ئێستا لە ئاستی {0}دایت.
+msg.need_level	You need level {0} for this product.	تحتاج إلى المستوى {0} لهذا المنتج.	بۆ ئەم کاڵایە پێویستت بە ئاستی {0} هەیە.
+msg.not_enough_money	Not enough money.	لا يوجد مال كافٍ.	پارەی پێویستت نییە.
+msg.order_placed	Order placed: {0} boxes. The delivery is on its way.	تم الطلب: {0} صناديق. التوصيل في الطريق.	داواکاری نێردرا: {0} سندووق. گەیاندن لە ڕێگادایە.
+msg.delivery_arrived	Delivery arrived: {0} boxes outside the door.	وصل التوصيل: {0} صناديق خارج الباب.	گەیاندن گەیشت: {0} سندووق لە دەرەوەی دەرگاکەن.
+msg.needs_fridge	This product goes in a fridge.	هذا المنتج يوضع في الثلاجة.	ئەم کاڵایە دەچێتە ناو سەلاجە.
+msg.needs_freezer	This product goes in a freezer.	هذا المنتج يوضع في المجمّدة.	ئەم کاڵایە دەچێتە ناو فریزەر.
+prompt.card_payment	Card payment	الدفع بالبطاقة	پارەدان بە کارت
+prompt.give_change	Give change	أعطِ الباقي	باقی پارەکە بدەرەوە
+prompt.go_behind_counter	Go behind the counter to scan.	اذهب خلف الكاونتر للمسح.	بڕۆ پشت مێزەکە بۆ سکانکردن.
+prompt.scan	Scan {0} ({1})	امسح {0} ({1})	سکانی {0} بکە ({1})
+prompt.talk	Talk	تحدّث	قسە بکە
+prompt.open_store	Open the store	افتح المتجر	فرۆشگاکە بکەرەوە
+prompt.close_store	Close the store	أغلق المتجر	فرۆشگاکە دابخە
+prompt.reopen_store	Reopen the store	أعد فتح المتجر	فرۆشگاکە دووبارە بکەرەوە
+prompt.use_computer	Order stock	اطلب البضاعة	داوای کاڵا بکە
+prompt.set_price	Set price: {0}	حدّد السعر: {0}	نرخ دابنێ: {0}
+register.scanning	Scanned {0}/{1} · {2}	تم مسح {0}/{1} · {2}	سکانکراو {0}/{1} · {2}
+register.cash	Total {0} · Paid {1} · Give change	المجموع {0} · المدفوع {1} · أعطِ الباقي	کۆ {0} · دراو {1} · باقی بدەرەوە
+register.card	Card · Charge {0}	بطاقة · اخصم {0}	کارت · {0} وەربگرە
+register.waiting	A customer is waiting at the register	زبون ينتظر عند الكاشير	کڕیارێک لە لای کاشێرەکە چاوەڕێیە
+bubble.hello_1	Hi! Nice little shop you got here.	مرحباً! محلك حلو.	سڵاو! دوکانێکی جوانت هەیە.
+bubble.hello_2	Good day! Let's see what you have.	يوم سعيد! خلّيني أشوف شو عندك.	ڕۆژباش! با بزانم چیت هەیە.
+bubble.hello_3	Hello, shopkeeper!	أهلاً يا صاحب المحل!	سڵاو، دوکاندار!
+bubble.thanks_1	Thanks! See you tomorrow.	شكراً! أراك غداً.	سوپاس! سبەینێ دەتبینمەوە.
+bubble.thanks_2	Great prices, I'll tell my cousins.	أسعار ممتازة، سأخبر أولاد عمي.	نرخەکانت باشن، بە ئامۆزاکانم دەڵێم.
+bubble.thanks_3	Fast service, I'm impressed!	خدمة سريعة، أعجبتني!	خزمەتێکی خێرا، سەرسام بووم!
+bubble.thanks_meh	Finally. My tea got cold waiting.	أخيراً. بَرَد الشاي وأنا أنتظر.	ئاخری! چاییەکەم لە چاوەڕوانیدا سارد بووەوە.
+bubble.empty_store	Empty shelves? Is this a supermarket or a museum?	رفوف فارغة؟ هذا سوبرماركت أم متحف؟	ڕەفەکان بەتاڵن؟ ئەمە سوپەرمارکێتە یان مۆزەخانە؟
+bubble.nothing_bought	Nothing I wanted. There goes my whole afternoon.	لا شيء مما أريد. ضاع عصري كله.	هیچ شتێکی من نەبوو. هەموو ئێوارەکەم بەفیڕۆ چوو.
+bubble.not_found	No {0}? Seriously?	ما عندك {0}؟ جدياً؟	{0} نییە؟ بەڕاستی؟
+bubble.sold_out	{0} is sold out. Restock, boss!	{0} نفد. عبّئ الرفوف يا معلّم!	{0} نەماوە. ڕەفەکان پڕ بکەرەوە، وەستا!
+bubble.too_expensive_1	{1} for {0}? Did you sprinkle gold on it?	{1} مقابل {0}؟ رشّيت عليه ذهب؟	{1} بۆ {0}؟ زێڕت پێوە کردووە؟
+bubble.too_expensive_2	{1}?! My grandma sells {0} cheaper from her window.	{1}؟! جدتي تبيع {0} أرخص من شبّاكها.	{1}؟! داپیرەم {0} لە پەنجەرەکەیەوە هەرزانتر دەفرۆشێت.
+bubble.too_expensive_3	{0} at {1}? Just rob me with a smile.	{0} بـ {1}؟ اسرقني وأنت تبتسم أحسن.	{0} بە {1}؟ باشترە بە بزەوە دزیم لێ بکەیت.
+bubble.bit_expensive	{0} is a bit pricey... fine.	{0} غالٍ قليلاً... ماشي.	{0} کەمێک گرانە... باشە.
+bubble.cheap	{0} for only {1}? Bargain!	{0} بـ {1} فقط؟ لقطة!	{0} تەنها بە {1}؟ هەرزانە!
+bubble.no_register	Nobody at the register? Then I'm leaving.	لا أحد عند الكاشير؟ إذن أنا ماشي.	کەس لە لای کاشێرەکە نییە؟ کەواتە دەڕۆم.
+bubble.queue_too_long	This queue is longer than the one at the passport office. Bye.	هذا الطابور أطول من طابور الجوازات. مع السلامة.	ئەم ڕیزە لە ڕیزی پاسپۆرت درێژترە. خوات لەگەڵ.
+bubble.too_slow	I grew a beard waiting. I'm out.	طلعت لي لحية وأنا أنتظر. أنا ماشي.	ڕیشم دەرهات لە چاوەڕوانیدا. ڕۆیشتم.
+bubble.too_much_change	Too much change? Your loss, my friend!	باقٍ زيادة؟ خسارتك يا صديقي!	پارەی زیادە؟ زیانی خۆتە، هاوڕێ!
+bubble.short_change_1	You still owe me {1}. Nice try.	ما زال لي عندك {1}. محاولة حلوة.	هێشتا {1}م لات ماوە. هەوڵێکی جوان بوو.
+bubble.short_change_2	Short again?! {1} missing. Can you even count?	ناقص مرة ثانية؟! ينقص {1}. تعرف تحسب أصلاً؟	دیسان کەمە؟! {1} کەمە. هەر ژماردن دەزانیت؟
+bubble.pay_cash	Here's {1} in cash.	تفضّل {1} نقداً.	فەرموو {1} کاش.
+bubble.pay_card	Card, please. It's {1}.	بالبطاقة لو سمحت. المبلغ {1}.	بە کارت تکایە. کۆی گشتی {1}.
+bubble.card_too_much	{1}?! That's more than the total. Try again.	{1}؟! هذا أكثر من المجموع. أعد المحاولة.	{1}؟! ئەمە لە کۆی گشتی زیاترە. دووبارە هەوڵ بدەوە.
+bubble.card_wrong	{1}? That's not the right amount.	{1}؟ هذا ليس المبلغ الصحيح.	{1}؟ ئەمە بڕە ڕاستەکە نییە.
+hud.loading	Opening the store...	جارٍ فتح المتجر...	فرۆشگاکە دەکرێتەوە...
+hud.day_clock	Day {0} · {1}	اليوم {0} · {1}	ڕۆژی {0} · {1}
+hud.level	Level {0} · {1}/{2} XP	المستوى {0} · {1}/{2} XP	ئاستی {0} · {1}/{2} XP
+hud.open	Open	مفتوح	کراوە
+hud.closing	Closing	يُغلق	دادەخرێت
+hud.day_over	Day over	انتهى اليوم	ڕۆژ تەواو بوو
+hud.closed	Closed	مغلق	داخراو
+sign.open	OPEN	مفتوح	کراوەیە
+sign.closed	CLOSED	مغلق	داخراوە
+session.solo	Solo · saved on this device	فردي · محفوظ على هذا الجهاز	تاکەکەسی · لەسەر ئەم ئامێرە پاشەکەوت دەکرێت
+session.lan_host	Local network · you are the host	شبكة محلية · أنت المضيف	تۆڕی ناوخۆیی · تۆ خانەخوێیت
+session.lan_client	Local network · playing in the host's store	شبكة محلية · تلعب في متجر المضيف	تۆڕی ناوخۆیی · لە فرۆشگای خانەخوێ یاری دەکەیت
+session.online	Online	عبر الإنترنت	ئۆنلاین
+btn.price	Price	السعر	نرخ
+pause.save_quit	Save and quit to menu	احفظ واخرج إلى القائمة	پاشەکەوت بکە و بگەڕێوە بۆ لیست
+price.title	Set price	تحديد السعر	دانانی نرخ
+price.cost	Your cost	تكلفتك	تێچووی تۆ
+price.market	Market price	سعر السوق	نرخی بازاڕ
+price.profit	Profit per item	الربح لكل قطعة	قازانج بۆ هەر دانەیەک
+price.use_market	Use market price	استخدم سعر السوق	نرخی بازاڕ بەکاربهێنە
+price.save	Save price	احفظ السعر	نرخەکە پاشەکەوت بکە
+price.advice_rip_off	Rip-off! Most customers will refuse and roast you.	سرقة! معظم الزبائن سيرفضون ويسخرون منك.	دزییە! زۆربەی کڕیاران ڕەتی دەکەنەوە و گاڵتەت پێ دەکەن.
+price.advice_high	Expensive: some customers will skip it.	غالٍ: بعض الزبائن لن يشتروه.	گرانە: هەندێک کڕیار نایکڕن.
+price.advice_cheap	Cheap: customers will love it, but your profit is small.	رخيص: سيحبه الزبائن، لكن ربحك قليل.	هەرزانە: کڕیاران حەزی لێ دەکەن، بەڵام قازانجت کەمە.
+price.advice_loss	You lose money on every sale!	تخسر مالاً في كل عملية بيع!	لە هەر فرۆشتنێکدا پارە دەدۆڕێنیت!
+price.advice_fair	Fair price.	سعر عادل.	نرخێکی گونجاوە.
+order.title	Order stock	طلب البضاعة	داواکردنی کاڵا
+order.buy	Buy	شراء	کڕین
+order.total	Total: {0}	المجموع: {0}	کۆی گشتی: {0}
+order.locked	Unlocks at level {0}	يُفتح في المستوى {0}	لە ئاستی {0} دەکرێتەوە
+order.details	{0} per box · Box {1} · Unit {2} · Market {3} · {4}	{0} في الصندوق · الصندوق {1} · القطعة {2} · السوق {3} · {4}	{0} لە سندووقێکدا · سندووق {1} · دانە {2} · بازاڕ {3} · {4}
+fixture.shelf	Shelf	رف	ڕەف
+fixture.fridge	Fridge	ثلاجة	سەلاجە
+fixture.freezer	Freezer	مجمّدة	فریزەر
+pay.total	Total	المجموع	کۆی گشتی
+pay.paid	Customer paid	دفع الزبون	کڕیار دای
+pay.change_due	Change due	الباقي المستحق	باقی پارە
+pay.clear	Clear	مسح	سڕینەوە
+pay.cash_title	Cash payment	دفع نقدي	پارەدانی کاش
+pay.card_title	Card payment	دفع بالبطاقة	پارەدان بە کارت
+pay.give_change	Give change	أعطِ الباقي	باقی بدەرەوە
+pay.charge	Charge card	اخصم من البطاقة	لە کارتەکە وەربگرە
+pay.giving	Giving back: {0}	تُرجع: {0}	دەیدەیتەوە: {0}
+pay.typed	Amount: {0}	المبلغ: {0}	بڕ: {0}
+report.title	End of day {0}	نهاية اليوم {0}	کۆتایی ڕۆژی {0}
+report.revenue	Sales	المبيعات	فرۆشتن
+report.stock	Stock bought	شراء البضاعة	کڕینی کاڵا
+report.bills	Rent and bills	الإيجار والفواتير	کرێ و پسوولەکان
+report.change_lost	Extra change given	باقٍ زائد دُفع	باقیی زیادە کە دراوە
+report.customers	Customers served	زبائن تمت خدمتهم	کڕیارانی خزمەتکراو
+report.lost_customers	Customers who left unhappy	زبائن غادروا غير راضين	کڕیارانی ناڕازی کە ڕۆیشتن
+report.items	Items sold	القطع المباعة	کاڵای فرۆشراو
+report.rating	Rating	التقييم	هەڵسەنگاندن
+report.money	Money now	المال الآن	پارە ئێستا
+report.profit	Profit: {0}	الربح: {0}	قازانج: {0}
+report.loss	Loss: {0}	الخسارة: {0}	زیان: {0}
+report.next_day	Next day	اليوم التالي	ڕۆژی داهاتوو
+play.title	How do you want to play?	كيف تريد أن تلعب؟	چۆن دەتەوێت یاری بکەیت؟
+play.your_name	Your name	اسمك	ناوت
+play.solo	Solo	فردي	تاکەکەسی
+play.solo_desc	Your own store, saved on this device.	متجرك الخاص، محفوظ على هذا الجهاز.	فرۆشگای خۆت، لەسەر ئەم ئامێرە پاشەکەوت دەکرێت.
+play.solo_button	Play solo	العب فردياً	بە تەنها یاری بکە
+play.lan	Local network	شبكة محلية	تۆڕی ناوخۆیی
+play.lan_desc	Play together on the same Wi-Fi. The store is saved on the host's device.	العبوا معاً على نفس شبكة الواي فاي. يُحفظ المتجر على جهاز المضيف.	پێکەوە لەسەر هەمان وای فای یاری بکەن. فرۆشگاکە لەسەر ئامێری خانەخوێ پاشەکەوت دەکرێت.
+play.lan_host	Host a store	استضف متجراً	ببە بە خانەخوێ
+play.lan_join	Join a store	انضم إلى متجر	بەشداری فرۆشگایەک بکە
+play.online	Online	عبر الإنترنت	ئۆنلاین
+play.online_desc	Shared city worlds with other players. Needs internet.	عوالم مدن مشتركة مع لاعبين آخرين. يتطلب إنترنت.	جیهانی شاری هاوبەش لەگەڵ یاریزانانی تر. پێویستی بە ئینتەرنێتە.
+play.online_button	Play online	العب عبر الإنترنت	ئۆنلاین یاری بکە
+play.online_unavailable	Online play is not available yet.	اللعب عبر الإنترنت غير متاح بعد.	یاری ئۆنلاین هێشتا بەردەست نییە.
+slots.subtitle	Choose a save slot	اختر خانة حفظ	شوێنێکی پاشەکەوت هەڵبژێرە
+slots.store_name	Store name	اسم المتجر	ناوی فرۆشگا
+slots.title_lan	Host on the local network	الاستضافة على الشبكة المحلية	خانەخوێ لە تۆڕی ناوخۆیی
+slots.title_solo	Solo game	لعبة فردية	یاریی تاکەکەسی
+slots.slot	Slot {0}	الخانة {0}	شوێنی {0}
+slots.info	{0} · Day {1} · {2} · ★ {3}	{0} · اليوم {1} · {2} · ★ {3}	{0} · ڕۆژی {1} · {2} · ★ {3}
+slots.empty	Empty	فارغة	بەتاڵ
+slots.continue	Continue	متابعة	بەردەوامبوون
+slots.confirm_new	Sure? Delete it	متأكد؟ احذفه	دڵنیایت؟ بیسڕەوە
+slots.new_over	Start over	ابدأ من جديد	لە سەرەتاوە
+slots.new	New store	متجر جديد	فرۆشگای نوێ
+lan.title	Join on the local network	انضم عبر الشبكة المحلية	بەشداری لە تۆڕی ناوخۆیی
+lan.subtitle	Stores hosted on your Wi-Fi show up here.	المتاجر المستضافة على شبكتك تظهر هنا.	ئەو فرۆشگایانەی لەسەر وای فایەکەتن لێرە دەردەکەون.
+lan.searching	Looking for stores on your network...	جارٍ البحث عن متاجر على شبكتك...	بەدوای فرۆشگادا دەگەڕێین لە تۆڕەکەتدا...
+lan.ip	Host address (IP)	عنوان المضيف (IP)	ناونیشانی خانەخوێ (IP)
+lan.join	Join	انضمام	بەشداری بکە
+lan.game_info	{0}/{1} players · {2}	{0}/{1} لاعبين · {2}	{0}/{1} یاریزان · {2}
+lan.game_other_version	Different version · {0}/{1} players · {2}	إصدار مختلف · {0}/{1} لاعبين · {2}	وەشانی جیاواز · {0}/{1} یاریزان · {2}
+lan.bad_ip	Enter an address like 192.168.1.20 or 192.168.1.20:7777.	أدخل عنواناً مثل 192.168.1.20 أو 192.168.1.20:7777.	ناونیشانێک بنووسە وەک 192.168.1.20 یان 192.168.1.20:7777.
+lan.connecting	Connecting...	جارٍ الاتصال...	پەیوەندی دەکرێت...
+category.all	All	الكل	هەموو
+category.drinks	Drinks	مشروبات	خواردنەوە
+category.groceries	Groceries	مواد غذائية	کەرەستەی خۆراک
+category.snacks	Snacks	وجبات خفيفة	سووکەخۆراک
+category.dairy	Dairy	ألبان	شیرەمەنی
+category.frozen	Frozen	مجمدات	بەستوو
+category.household	Household	منزلية	پێداویستی ماڵ
+category.bakery	Bakery	مخبوزات	نانەواخانە
+category.electronics	Electronics	إلكترونيات	ئەلیکترۆنیات
+category.digital	Games & digital	ألعاب ورقمي	یاری و دیجیتاڵ
+menu.profile	Profile	الملف الشخصي	پرۆفایل
+menu.leaderboards	Leaderboards	المتصدرون	لیستی پێشەنگان
+profile.title	Your market	متجرك	مارکێتەکەت
+profile.subtitle	Name your supermarket and design its logo. It appears on your store sign, in the HUD and on the leaderboards.	سمِّ متجرك وصمّم شعاره. يظهر على لافتة المتجر وفي الواجهة وفي لوحات المتصدرين.	ناوێک بۆ سوپەرمارکێتەکەت دابنێ و لۆگۆکەی دیزاین بکە. لەسەر تابلۆی دوکانەکەت، لە شاشەی یاری و لە لیستی پێشەنگان دەردەکەوێت.
+profile.store_name	Store name	اسم المتجر	ناوی دوکان
+profile.emblem	Emblem	الرمز	هێما
+profile.shape	Badge shape	شكل الشارة	شێوەی نیشانە
+profile.badge_color	Badge color	لون الشارة	ڕەنگی نیشانە
+profile.emblem_color	Emblem color	لون الرمز	ڕەنگی هێما
+profile.career	Career stats	إحصائيات المسيرة	ئاماری کارەکەت
+profile.save	Save profile	حفظ الملف	پاشەکەوتکردن
+profile.saved	Saved!	تم الحفظ!	پاشەکەوت کرا!
+profile.owner	Owner: {0}	المالك: {0}	خاوەن: {0}
+profile.summary	Best level {0} · {1} store(s)	أعلى مستوى {0} · {1} متجر	باشترین ئاست {0} · {1} دوکان
+profile.stat_revenue	Total sales	إجمالي المبيعات	کۆی فرۆشتن
+profile.stat_profit	Total profit	إجمالي الربح	کۆی قازانج
+profile.stat_best_day	Best day	أفضل يوم	باشترین ڕۆژ
+profile.stat_customers	Customers served	زبائن تمت خدمتهم	کڕیاری خزمەتکراو
+profile.stat_items	Items sold	قطع مباعة	کاڵای فرۆشراو
+profile.stat_deliveries	Deliveries	التوصيلات	گەیاندنەکان
+profile.stat_days	Days played	أيام اللعب	ڕۆژانی یاری
+logo.cart	Cart	عربة	عەرەبانە
+logo.mountains	Mountains	جبال	چیاکان
+logo.sun	Sun	شمس	خۆر
+logo.leaf	Leaf	ورقة	گەڵا
+logo.star	Star	نجمة	ئەستێرە
+logo.wheat	Wheat	قمح	گەنم
+logo.bag	Bag	كيس	کیسە
+logo.crown	Crown	تاج	تاج
+logo.drop	Drop	قطرة	دڵۆپ
+logo.heart	Heart	قلب	دڵ
+logo.bolt	Lightning	برق	بروسکە
+logo.pomegranate	Pomegranate	رمان	هەنار
+board.title	Leaderboards	لوحة المتصدرين	لیستی پێشەنگان
+board.subtitle	Your stores against the other supermarkets of the city.	متاجرك مقابل المتاجر الأخرى في المدينة.	دوکانەکانت بەرامبەر سوپەرمارکێتەکانی تری شار.
+board.money	Money	المال	پارە
+board.level	Level	المستوى	ئاست
+board.customers	Customers	الزبائن	کڕیاران
+board.itemssold	Items sold	القطع المباعة	کاڵای فرۆشراو
+board.deliveries	Deliveries	التوصيلات	گەیاندن
+board.bestday	Best day	أفضل يوم	باشترین ڕۆژ
+board.days	Days	الأيام	ڕۆژەکان
+board.level_value	Level {0}	المستوى {0}	ئاستی {0}
+board.rival_owner	{0} · AI rival	{0} · منافس آلي	{0} · ڕکابەری AI
+board.your_store	{0} · your store (slot {1})	{0} · متجرك (الخانة {1})	{0} · دوکانەکەت (خانەی {1})
+board.note	AI rivals grow with your progress. Online leaderboards against real players come with online play.	ينمو المنافسون الآليون مع تقدمك. لوحات المتصدرين عبر الإنترنت ضد لاعبين حقيقيين تأتي مع اللعب عبر الإنترنت.	ڕکابەرەکانی AI لەگەڵ پێشکەوتنی تۆ گەشە دەکەن. لیستی پێشەنگانی ئۆنلاین دژی یاریزانی ڕاستەقینە لەگەڵ یاریی ئۆنلاین دێت.
