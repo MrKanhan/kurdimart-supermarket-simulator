@@ -41,6 +41,13 @@
         <!-- Latest NPC and player chat lines from the whole store (filled in code). -->
         <ui:VisualElement name="chatFeed" class="chat-feed" picking-mode="Ignore" />
 
+        <!-- Today's tasks and the home delivery on the way (filled in code). -->
+        <ui:VisualElement name="taskTracker" class="task-tracker hidden" picking-mode="Ignore">
+            <ui:Label name="taskTrackerTitle" class="task-tracker__title km-bold" picking-mode="Ignore" />
+            <ui:VisualElement name="taskTrackerList" class="task-tracker__list" picking-mode="Ignore" />
+            <ui:Label name="deliveryTracker" class="task-tracker__delivery km-bold hidden" picking-mode="Ignore" />
+        </ui:VisualElement>
+
         <!-- "[E] Pick up box" rows (filled in code). -->
         <ui:VisualElement name="promptList" class="prompt-list" picking-mode="Ignore" />
 
@@ -49,6 +56,7 @@
             <ui:VisualElement name="joystickSlot" class="joystick-slot" picking-mode="Ignore" />
             <ui:VisualElement name="actionButtons" class="action-buttons" picking-mode="Ignore" />
             <ui:Button name="pauseButton" text="II" class="touch-pause km-bold" />
+            <ui:Button name="tasksButton" text="#btn.tasks" class="touch-pause touch-tasks km-bold" />
         </ui:VisualElement>
 
         <!-- Shown until this device's player has spawned in the store. -->
@@ -91,19 +99,37 @@
             </ui:VisualElement>
         </ui:VisualElement>
 
-        <!-- Stock ordering on the office computer. -->
+        <!-- The office computer: stock, licenses, upgrades, staff and home deliveries. -->
         <ui:VisualElement name="orderOverlay" class="overlay hidden">
             <ui:VisualElement class="km-panel store-panel order-panel">
                 <ui:VisualElement class="panel-header">
-                    <ui:Label text="#order.title" class="km-title km-bold" />
+                    <ui:Label text="#computer.title" class="km-title km-bold" />
                     <ui:Label name="orderMoney" class="panel-header__money km-bold" />
                 </ui:VisualElement>
+                <ui:VisualElement name="computerTabs" class="computer-tabs" />
                 <ui:VisualElement name="orderTabs" class="order-tabs" />
                 <ui:ScrollView name="orderList" class="order-list" />
+                <ui:ScrollView name="shopList" class="order-list hidden" />
                 <ui:VisualElement class="order-footer">
                     <ui:Label name="orderTotal" class="order-footer__total km-bold" />
                     <ui:Button name="orderClose" text="#common.close" class="km-button km-button--ghost" />
                     <ui:Button name="orderBuy" text="#order.buy" class="km-button km-button--primary km-bold" />
+                </ui:VisualElement>
+            </ui:VisualElement>
+        </ui:VisualElement>
+
+        <!-- Task board (Tab): daily and weekly tasks, and the log. -->
+        <ui:VisualElement name="tasksOverlay" class="overlay hidden">
+            <ui:VisualElement class="km-panel store-panel order-panel task-panel">
+                <ui:VisualElement class="panel-header">
+                    <ui:Label text="#tasks.title" class="km-title km-bold" />
+                    <ui:Label name="taskSubtitle" class="panel-header__money km-bold" />
+                </ui:VisualElement>
+                <ui:VisualElement name="taskTabs" class="order-tabs" />
+                <ui:ScrollView name="taskList" class="order-list task-list" />
+                <ui:VisualElement class="order-footer">
+                    <ui:Label text="#tasks.footer" class="order-footer__total" />
+                    <ui:Button name="taskClose" text="#common.close" class="km-button km-button--ghost" />
                 </ui:VisualElement>
             </ui:VisualElement>
         </ui:VisualElement>

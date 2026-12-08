@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using KurdiMart.Delivery;
 using KurdiMart.World;
 using UnityEngine;
 using UnityEngine.Rendering;
@@ -316,8 +317,8 @@ namespace KurdiMart.EditorTools
                         Quaternion.Euler(0f, 20f * i, 0f), KMPalette.Leaves(i), null, false);
             }
 
-            // Loading area behind the store.
-            var back = KMShapes.Group(plot, "LoadingArea", new Vector3(5.5f, 0f, 16.5f)).transform;
+            // Loading area beside the store (the back hall upgrade fills the space behind it).
+            var back = KMShapes.Group(plot, "LoadingArea", new Vector3(8.75f, 0f, 6f), 90f).transform;
             KMShapes.Box(back, "Pallet1", new Vector3(-0.6f, 0f, -0.5f), new Vector3(0.6f, 0.14f, 0.5f), KMPalette.Pallet);
             KMShapes.Box(back, "Pallet2", new Vector3(-0.6f, 0.14f, -0.5f), new Vector3(0.6f, 0.28f, 0.5f), KMPalette.Pallet);
             KMShapes.Box(back, "Crate", new Vector3(1.2f, 0f, -0.4f), new Vector3(2.0f, 0.8f, 0.4f), KMPalette.Cardboard);
@@ -426,11 +427,38 @@ namespace KurdiMart.EditorTools
                     var door = center + front * (depth / 2f + 1.2f);
                     var marker = KMShapes.Group(s_DeliveryPoints, $"DeliveryPoint_{++s_DeliveryCount:00}", door, yaw + 180f);
                     marker.transform.position = door;
+                    Mailbox(marker.transform, s_DeliveryCount);
                 }
 
                 u += width + Mathf.Round(Range(2f, 4f));
                 index++;
             }
+        }
+
+        /// <summary>
+        /// A mailbox beside the house's front step: the home-delivery address (DeliveryHouse) with
+        /// a floating marker that shows while the local player carries a parcel for this house.
+        /// </summary>
+        static void Mailbox(Transform point, int number)
+        {
+            var box = KMShapes.Group(point, "Mailbox", new Vector3(1.6f, 0f, 0f)).transform;
+            KMShapes.Box(box, "Post", new Vector3(-0.04f, 0f, -0.04f), new Vector3(0.04f, 1.0f, 0.04f), KMPalette.Dark, null, false);
+            KMShapes.Box(box, "Box", new Vector3(-0.2f, 1.0f, -0.15f), new Vector3(0.2f, 1.32f, 0.15f), KMPalette.StoreGreen, null, false);
+            KMShapes.Box(box, "Lid", new Vector3(-0.21f, 1.32f, -0.16f), new Vector3(0.21f, 1.36f, 0.16f), KMPalette.Metal, null, false);
+            var collider = box.gameObject.AddComponent<BoxCollider>();
+            collider.center = new Vector3(0f, 0.8f, 0f);
+            collider.size = new Vector3(0.6f, 1.6f, 0.6f);
+
+            var markerGo = KMShapes.Group(box, "Marker", new Vector3(0f, 3.2f, 0f));
+            var marker = markerGo.AddComponent<WorldLabel>();
+            KMUtil.Set(marker, "m_Highlight", true);
+            KMUtil.Set(marker, "m_MaxDistance", 500f);
+            KMUtil.Set(marker, "m_CheckOcclusion", false);
+            marker.enabled = false;
+
+            var house = box.gameObject.AddComponent<DeliveryHouse>();
+            KMUtil.Set(house, "m_Number", number);
+            KMUtil.Set(house, "m_Marker", marker);
         }
 
         static void Building(Transform parent, string name, Vector3 center, float width, float depth, float yaw, int floors, Style style)

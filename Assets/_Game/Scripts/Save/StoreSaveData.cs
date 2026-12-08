@@ -9,7 +9,8 @@ namespace KurdiMart.Save
     [Serializable]
     public sealed class StoreSaveData
     {
-        public const int CurrentVersion = 1;
+        /// <summary>2 = Phase 5 (licenses, upgrades, staff, tasks). Version 1 saves are upgraded on load.</summary>
+        public const int CurrentVersion = 2;
 
         public int Version = CurrentVersion;
         public string StoreName = "KurdiMart";
@@ -35,6 +36,30 @@ namespace KurdiMart.Save
         public List<ShelfEntry> Shelves = new List<ShelfEntry>();
         public List<BoxEntry> Boxes = new List<BoxEntry>();
         public List<string> Licenses = new List<string>();
+
+        // Added in Phase 5 (version 2).
+        public int StoreSeed;
+        public List<string> Upgrades = new List<string>();
+        public List<string> Staff = new List<string>();
+        public int TasksDay;
+        public int TasksWeek;
+        public List<TaskEntry> Tasks = new List<TaskEntry>();
+        public List<TaskLogEntry> TaskLog = new List<TaskLogEntry>();
+
+        [Serializable]
+        public sealed class TaskEntry
+        {
+            public string Id;
+            public long Progress;
+            public bool Done;
+        }
+
+        [Serializable]
+        public sealed class TaskLogEntry
+        {
+            public string Id;
+            public int Day;
+        }
 
         [Serializable]
         public sealed class PriceEntry
@@ -62,7 +87,7 @@ namespace KurdiMart.Save
         }
     }
 
-    /// <summary>Where saves live. Local files now; Unity Cloud Save for online stores (Phase 5).</summary>
+    /// <summary>Where saves live: local files, copied to Unity Cloud Save (CloudSaveStore) when signed in.</summary>
     public interface ISaveStore
     {
         bool Exists(int slot);

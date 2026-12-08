@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using KurdiMart.Checkout;
 using KurdiMart.Inventory;
+using KurdiMart.Progression;
 using KurdiMart.Shelves;
 using KurdiMart.Store;
 using KurdiMart.UI;
@@ -33,6 +34,13 @@ namespace KurdiMart.EditorTools
         public const string NightLightsName = "NightLights";
 
         const float k_Wall = 0.2f;
+
+        // Doorway in the back wall to the back hall (upgrade "back_hall"), and the hall behind it.
+        const float k_DoorwayMinX = 4.6f;
+        const float k_DoorwayMaxX = 6.4f;
+        const float k_DoorwayTop = 2.6f;
+        public const float HallDepth = 5.4f;
+        const float k_HallHeight = 3.4f;
         static readonly float[] s_BoardTops = { 0.12f, 0.55f, 0.98f, 1.41f };
         static readonly float[] s_FridgeBoardTops = { 0.2f, 0.62f, 1.04f, 1.46f };
 
@@ -55,6 +63,9 @@ namespace KurdiMart.EditorTools
                 FreezerPrefab = BuildFreezer(),
                 CounterPrefab = BuildCounter()
             };
+            // Write the part prefabs first: saving the store calls SaveAssets, and re-importing a part
+            // that is still dirty then would reset its instance overrides (name, position) in the store.
+            AssetDatabase.SaveAssets();
             result.StorePrefab = BuildStore(result);
             return result;
         }
@@ -295,10 +306,15 @@ namespace KurdiMart.EditorTools
             // Floor and walls.
             var shell = KMShapes.Group(t, "Building", Vector3.zero).transform;
             KMShapes.Box(shell, "Floor", new Vector3(-hx, -0.15f, 0f), new Vector3(hx, FloorTop, Depth), KMPalette.Concrete, KMPalette.StoreFloor);
-            KMShapes.Box(shell, "WallBack", new Vector3(-hx, 0f, Depth - k_Wall), new Vector3(hx, h, Depth), white);
+            KMShapes.Box(shell, "WallBackLeft", new Vector3(-hx, 0f, Depth - k_Wall), new Vector3(k_DoorwayMinX, h, Depth), white);
+            KMShapes.Box(shell, "WallBackRight", new Vector3(k_DoorwayMaxX, 0f, Depth - k_Wall), new Vector3(hx, h, Depth), white);
+            KMShapes.Box(shell, "WallBackHeader", new Vector3(k_DoorwayMinX, k_DoorwayTop, Depth - k_Wall), new Vector3(k_DoorwayMaxX, h, Depth), white);
             KMShapes.Box(shell, "WallLeft", new Vector3(-hx, 0f, 0f), new Vector3(-hx + k_Wall, h, Depth - k_Wall), white);
             KMShapes.Box(shell, "WallRight", new Vector3(hx - k_Wall, 0f, 0f), new Vector3(hx, h, Depth - k_Wall), white);
-            KMShapes.Box(shell, "SkirtingBack", new Vector3(-hx + k_Wall, FloorTop, Depth - k_Wall - 0.02f), new Vector3(hx - k_Wall, FloorTop + 0.15f, Depth - k_Wall), green, null, false);
+            KMShapes.Box(shell, "SkirtingBackLeft", new Vector3(-hx + k_Wall, FloorTop, Depth - k_Wall - 0.02f), new Vector3(k_DoorwayMinX, FloorTop + 0.15f, Depth - k_Wall), green, null, false);
+            KMShapes.Box(shell, "SkirtingBackRight", new Vector3(k_DoorwayMaxX, FloorTop, Depth - k_Wall - 0.02f), new Vector3(hx - k_Wall, FloorTop + 0.15f, Depth - k_Wall), green, null, false);
+            BuildDoorwayBlocker(shell, white, green);
+            BuildBackHall(shell, hx);
             KMShapes.Box(shell, "SkirtingLeft", new Vector3(-hx + k_Wall, FloorTop, k_Wall), new Vector3(-hx + k_Wall + 0.02f, FloorTop + 0.15f, Depth - k_Wall), green, null, false);
             KMShapes.Box(shell, "SkirtingRight", new Vector3(hx - k_Wall - 0.02f, FloorTop, k_Wall), new Vector3(hx - k_Wall, FloorTop + 0.15f, Depth - k_Wall), green, null, false);
             KMShapes.Box(shell, "GreenBandBack", new Vector3(-hx - 0.05f, h - 0.5f, Depth), new Vector3(hx + 0.05f, h + 0.3f, Depth + 0.05f), green, null, false);
@@ -327,15 +343,30 @@ namespace KurdiMart.EditorTools
             var backZ = Depth - k_Wall - 0.25f;
             for (var i = 0; i < 4; i++)
                 PlaceInstance(parts.ShelfPrefab, shelves, $"Shelf_Back{i + 1}", new Vector3(-3f + i * 2f, FloorTop, backZ), 180f);
-            PlaceGondola(parts.ShelfPrefab, shelves, "A", -4f);
-            PlaceGondola(parts.ShelfPrefab, shelves, "B", 1f);
+            PlaceGondola(parts.ShelfPrefab, shelves, "A", -4f, 5.5f, 2);
+            PlaceGondola(parts.ShelfPrefab, BuildableGroup(shelves, "Upgrade_AisleB", "aisle_b"), "B", 1f, 5.5f, 2);
 
+            // Fridges on the left wall and chest freezers on the right wall are upgrades too.
             var leftX = -hx + k_Wall + 0.38f;
-            PlaceInstance(parts.FridgePrefab, shelves, "Fridge_1", new Vector3(leftX, FloorTop, 6.6f), 90f);
-            PlaceInstance(parts.FridgePrefab, shelves, "Fridge_2", new Vector3(leftX, FloorTop, 8.65f), 90f);
+            var fridges = BuildableGroup(shelves, "Upgrade_Fridges", "fridges");
+            PlaceInstance(parts.FridgePrefab, fridges, "Fridge_1", new Vector3(leftX, FloorTop, 6.6f), 90f);
+            PlaceInstance(parts.FridgePrefab, fridges, "Fridge_2", new Vector3(leftX, FloorTop, 8.65f), 90f);
             var rightX = hx - k_Wall - 0.47f;
-            PlaceInstance(parts.FreezerPrefab, shelves, "Freezer_1", new Vector3(rightX, FloorTop, 6.2f), -90f);
-            PlaceInstance(parts.FreezerPrefab, shelves, "Freezer_2", new Vector3(rightX, FloorTop, 8.3f), -90f);
+            var freezers = BuildableGroup(shelves, "Upgrade_Freezers", "freezers");
+            PlaceInstance(parts.FreezerPrefab, freezers, "Freezer_1", new Vector3(rightX, FloorTop, 6.2f), -90f);
+            PlaceInstance(parts.FreezerPrefab, freezers, "Freezer_2", new Vector3(rightX, FloorTop, 8.3f), -90f);
+
+            // Back hall fixtures (separate upgrades, each needs the hall).
+            var hallShelves = BuildableGroup(shelves, "Upgrade_HallShelves", "hall_shelves");
+            var hallBackZ = Depth + HallDepth - k_Wall - 0.25f;
+            for (var i = 0; i < 5; i++)
+                PlaceInstance(parts.ShelfPrefab, hallShelves, $"HallShelf_Back{i + 1}", new Vector3(-5f + i * 2f, FloorTop, hallBackZ), 180f);
+            PlaceGondola(parts.ShelfPrefab, hallShelves, "Hall", -3f, Depth + 2.3f, 1);
+            var hallCoolers = BuildableGroup(shelves, "Upgrade_HallCoolers", "hall_coolers");
+            PlaceInstance(parts.FridgePrefab, hallCoolers, "HallFridge_1", new Vector3(leftX, FloorTop, Depth + 1.3f), 90f);
+            PlaceInstance(parts.FridgePrefab, hallCoolers, "HallFridge_2", new Vector3(leftX, FloorTop, Depth + 3.4f), 90f);
+            PlaceInstance(parts.FreezerPrefab, hallCoolers, "HallFreezer_1", new Vector3(rightX, FloorTop, Depth + 1.6f), -90f);
+            PlaceInstance(parts.FreezerPrefab, hallCoolers, "HallFreezer_2", new Vector3(rightX, FloorTop, Depth + 3.65f), -90f);
 
             PlaceInstance(parts.CounterPrefab, interior, "Checkout", new Vector3(3.55f, FloorTop, 2.6f), 0f);
 
@@ -352,11 +383,73 @@ namespace KurdiMart.EditorTools
             return KMUtil.SavePrefab(root, KMPaths.StorePrefab);
         }
 
-        static void PlaceGondola(GameObject shelfPrefab, Transform parent, string id, float x)
+        /// <summary>An empty group that appears when the upgrade is bought (see Buildable).</summary>
+        static Transform BuildableGroup(Transform parent, string name, string upgradeId, bool showWhenBuilt = true)
         {
-            for (var i = 0; i < 2; i++)
+            var group = KMShapes.Group(parent, name, Vector3.zero);
+            var buildable = group.AddComponent<Buildable>();
+            KMUtil.Set(buildable, "m_UpgradeId", upgradeId);
+            KMUtil.Set(buildable, "m_ShowWhenBuilt", showWhenBuilt);
+            return group.transform;
+        }
+
+        /// <summary>The piece of back wall that closes the doorway until the back hall is bought.</summary>
+        static void BuildDoorwayBlocker(Transform shell, Material white, Material green)
+        {
+            var blocker = BuildableGroup(shell, "DoorwayBlocker", "back_hall", false);
+            KMShapes.Box(blocker, "Wall", new Vector3(k_DoorwayMinX, 0f, Depth - k_Wall), new Vector3(k_DoorwayMaxX, k_DoorwayTop, Depth), white);
+            KMShapes.Box(blocker, "Skirting", new Vector3(k_DoorwayMinX, FloorTop, Depth - k_Wall - 0.02f), new Vector3(k_DoorwayMaxX, FloorTop + 0.15f, Depth - k_Wall), green, null, false);
+        }
+
+        /// <summary>
+        /// The back hall (upgrade "back_hall"): a 16 x 5.4 m room behind the back wall, entered through
+        /// the doorway on the right. Its shelves, fridges and freezers are separate upgrades.
+        /// </summary>
+        static void BuildBackHall(Transform shell, float hx)
+        {
+            var hall = BuildableGroup(shell, "BackHall", "back_hall");
+            var white = KMPalette.StoreWhite;
+            var green = KMPalette.StoreGreen;
+            var z0 = Depth;
+            var z1 = Depth + HallDepth;
+            var hh = k_HallHeight;
+
+            KMShapes.Box(hall, "Floor", new Vector3(-hx, -0.15f, z0), new Vector3(hx, FloorTop, z1), KMPalette.Concrete, KMPalette.StoreFloor);
+            KMShapes.Box(hall, "WallBack", new Vector3(-hx, 0f, z1 - k_Wall), new Vector3(hx, hh, z1), white);
+            KMShapes.Box(hall, "WallLeft", new Vector3(-hx, 0f, z0), new Vector3(-hx + k_Wall, hh, z1 - k_Wall), white);
+            KMShapes.Box(hall, "WallRight", new Vector3(hx - k_Wall, 0f, z0), new Vector3(hx, hh, z1 - k_Wall), white);
+            KMShapes.Box(hall, "SkirtingBack", new Vector3(-hx + k_Wall, FloorTop, z1 - k_Wall - 0.02f), new Vector3(hx - k_Wall, FloorTop + 0.15f, z1 - k_Wall), green, null, false);
+            KMShapes.Box(hall, "SkirtingLeft", new Vector3(-hx + k_Wall, FloorTop, z0), new Vector3(-hx + k_Wall + 0.02f, FloorTop + 0.15f, z1 - k_Wall), green, null, false);
+            KMShapes.Box(hall, "SkirtingRight", new Vector3(hx - k_Wall - 0.02f, FloorTop, z0), new Vector3(hx - k_Wall, FloorTop + 0.15f, z1 - k_Wall), green, null, false);
+            KMShapes.Box(hall, "Ceiling", new Vector3(-hx, hh, z0), new Vector3(hx, hh + 0.12f, z1), KMPalette.Ceiling, KMPalette.Roof);
+            KMShapes.Box(hall, "GreenBandBack", new Vector3(-hx - 0.05f, hh - 0.4f, z1), new Vector3(hx + 0.05f, hh + 0.12f, z1 + 0.05f), green, null, false);
+            KMShapes.Box(hall, "GreenBandLeft", new Vector3(-hx - 0.05f, hh - 0.4f, z0), new Vector3(-hx, hh + 0.12f, z1), green, null, false);
+            KMShapes.Box(hall, "GreenBandRight", new Vector3(hx, hh - 0.4f, z0), new Vector3(hx + 0.05f, hh + 0.12f, z1), green, null, false);
+            KMShapes.Box(hall, "DoorwayFloor", new Vector3(k_DoorwayMinX, FloorTop, Depth - k_Wall), new Vector3(k_DoorwayMaxX, FloorTop + 0.005f, Depth), KMPalette.StoreFloor, null, false);
+
+            for (var ix = 0; ix < 4; ix++)
             {
-                var z = 5.5f + i * 2f;
+                var x = -5.4f + ix * 3.6f;
+                var z = z0 + HallDepth * 0.5f;
+                KMShapes.Box(hall, $"LightPanel{ix}", new Vector3(x - 0.6f, hh - 0.04f, z - 0.3f), new Vector3(x + 0.6f, hh, z + 0.3f), KMPalette.LightPanel, null, false);
+            }
+            foreach (var x in new[] { -4f, 4f })
+            {
+                var go = KMShapes.Group(hall, $"HallLight{x:0}", new Vector3(x, hh - 0.5f, z0 + HallDepth * 0.5f));
+                var light = go.AddComponent<Light>();
+                light.type = LightType.Point;
+                light.range = 9f;
+                light.intensity = 2.2f;
+                light.color = new Color(1f, 0.96f, 0.9f);
+                light.shadows = LightShadows.None;
+            }
+        }
+
+        static void PlaceGondola(GameObject shelfPrefab, Transform parent, string id, float x, float firstZ, int pairs)
+        {
+            for (var i = 0; i < pairs; i++)
+            {
+                var z = firstZ + i * 2f;
                 PlaceInstance(shelfPrefab, parent, $"Gondola{id}_West{i + 1}", new Vector3(x - 0.25f, FloorTop, z), -90f);
                 PlaceInstance(shelfPrefab, parent, $"Gondola{id}_East{i + 1}", new Vector3(x + 0.25f, FloorTop, z), 90f);
             }

@@ -37,6 +37,21 @@ namespace KurdiMart.Customers
                 m_Surface.BuildNavMesh();
         }
 
+        /// <summary>
+        /// Host: new fixtures or rooms were built. Updates the NavMesh in place, so customers and
+        /// staff keep walking while it is rebaked.
+        /// </summary>
+        public void ServerRebuildNavMesh()
+        {
+            if (!IsServer || m_Surface == null)
+                return;
+            Physics.SyncTransforms();
+            if (m_Surface.navMeshData != null)
+                m_Surface.UpdateNavMesh(m_Surface.navMeshData);
+            else
+                m_Surface.BuildNavMesh();
+        }
+
         public Transform PickExit(System.Random random) =>
             m_ExitPoints != null && m_ExitPoints.Length > 0 ? m_ExitPoints[random.Next(m_ExitPoints.Length)] : m_EntranceOutside;
 

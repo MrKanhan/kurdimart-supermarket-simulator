@@ -6,6 +6,7 @@ using KurdiMart.Customers;
 using KurdiMart.Inventory;
 using KurdiMart.Localization;
 using KurdiMart.Net;
+using KurdiMart.Progression;
 using KurdiMart.Save;
 using KurdiMart.Shelves;
 using Unity.Collections;
@@ -36,8 +37,17 @@ namespace KurdiMart.Economy
         public int LostCustomers;
         public int ItemsSold;
         public float ReputationStart;
+        /// <summary>Staff wages, paid at the end of the day.</summary>
+        public long Wages;
+        /// <summary>Licenses and store upgrades bought today.</summary>
+        public long Investments;
+        /// <summary>Task rewards.</summary>
+        public long Rewards;
+        /// <summary>Paid home deliveries (with tips).</summary>
+        public long DeliveryIncome;
+        public int Deliveries;
 
-        public long Profit => Revenue - StockCost - Bills - ChangeLost;
+        public long Profit => Revenue + Rewards + DeliveryIncome - StockCost - Bills - ChangeLost - Wages - Investments;
     }
 
     /// <summary>
@@ -82,7 +92,11 @@ namespace KurdiMart.Economy
         int m_HomeDeliveries;
         long m_BestDayProfit;
         int m_DaysCompleted;
+        int m_StoreSeed;
         bool m_Loaded;
+        StoreUpgrades m_Upgrades;
+        TaskBoard m_TaskBoard;
+        Cleaning.MessSpawner m_Messes;
 
         public static StoreState Instance { get; private set; }
 
@@ -107,6 +121,18 @@ namespace KurdiMart.Economy
         public long DailyBills => m_DailyBills;
         public int MaxBoxesPerOrder => m_MaxBoxesPerOrder;
 
+        /// <summary>Host: a random number fixed for this store (task picks).</summary>
+        public int StoreSeed => m_StoreSeed;
+
+        /// <summary>True when the store's level and licenses allow ordering and selling this product.</summary>
+        public bool IsProductUnlocked(ProductDefinition product)
+        {
+            if (product == null || product.RequiredLevel > m_Level.Value)
+                return false;
+            var upgrades = StoreUpgrades.Instance;
+            return upgrades == null || upgrades.HasLicense(product.Category);
+        }
+
         /// <summary>"14:35" style clock text.</summary>
         public string ClockText => $"{m_Minute.Value / 60:00}:{m_Minute.Value % 60:00}";
 
@@ -120,10 +146,20 @@ namespace KurdiMart.Economy
 
         static int XpNeeded(int level) => 400 + level * 300;
 
+        /// <summary>Shows an already-localized message in this device's HUD.</summary>
+        public static void ShowNotice(string text)
+        {
+            if (!string.IsNullOrEmpty(text))
+                Notified?.Invoke(text);
+        }
+
         void Awake()
         {
             ProductCatalog.Register(m_Catalog);
             m_Prices = new NetworkList<long>();
+            m_Upgrades = GetComponent<StoreUpgrades>();
+            m_TaskBoard = GetComponent<TaskBoard>();
+            m_Messes = GetComponent<Cleaning.MessSpawner>();
         }
 
         public override void OnNetworkSpawn()
@@ -216,6 +252,8 @@ namespace KurdiMart.Economy
             m_MinuteAccumulator = 0f;
             m_Phase.Value = StorePhase.Closed;
             m_Today.Value = new DayStats { ReputationStart = m_Reputation.Value };
+            if (m_TaskBoard != null)
+                m_TaskBoard.ServerEnsureTasks(m_Day.Value);
             SaveNow();
         }
 
@@ -248,10 +286,19 @@ namespace KurdiMart.Economy
 
         void EndDay()
         {
+            // Messes left on the floor overnight hurt the rating.
+            if (m_Messes != null)
+                m_Messes.ServerDayEnded();
+
             var stats = m_Today.Value;
-            stats.Bills = m_DailyBills;
+            // Fines may already be in the bills: add the rent and the wages to them.
+            stats.Bills += m_DailyBills;
+            stats.Wages = m_Upgrades != null ? m_Upgrades.DailyWages : 0;
             m_Today.Value = stats;
-            m_Money.Value -= m_DailyBills;
+            m_Money.Value -= m_DailyBills + stats.Wages;
+            if (m_TaskBoard != null)
+                m_TaskBoard.ServerOnDayEnded(stats);
+            stats = m_Today.Value;
             m_Phase.Value = StorePhase.DayOver;
             m_DaysCompleted++;
             m_LifetimeProfit += stats.Profit;
@@ -276,6 +323,36 @@ namespace KurdiMart.Economy
             stats.ItemsSold += items;
             m_Today.Value = stats;
             ServerAddXp(5 + items * 2);
+            TaskBoard.Report(TaskType.ServeCustomers, 1);
+            TaskBoard.Report(TaskType.SellItems, items);
+            TaskBoard.Report(TaskType.EarnRevenue, amount);
+        }
+
+        /// <summary>Host: pays for a license or upgrade. False (and nothing paid) when there is not enough money.</summary>
+        public bool ServerTrySpend(long amount)
+        {
+            if (!IsServer || amount < 0 || amount > m_Money.Value)
+                return false;
+            m_Money.Value -= amount;
+            var stats = m_Today.Value;
+            stats.Investments += amount;
+            m_Today.Value = stats;
+            return true;
+        }
+
+        /// <summary>Host: a finished task pays its reward.</summary>
+        public void ServerAddReward(long money, int xp)
+        {
+            if (!IsServer)
+                return;
+            if (money > 0)
+            {
+                m_Money.Value += money;
+                var stats = m_Today.Value;
+                stats.Rewards += money;
+                m_Today.Value = stats;
+            }
+            ServerAddXp(xp);
         }
 
         /// <summary>Too much change given: the store loses the difference.</summary>
@@ -315,15 +392,25 @@ namespace KurdiMart.Economy
         /// <summary>Host: a stock delivery arrived (for the profile stats and leaderboards).</summary>
         public void ServerAddBoxesReceived(int boxes)
         {
-            if (IsServer && boxes > 0)
-                m_LifetimeBoxesReceived += boxes;
+            if (!IsServer || boxes <= 0)
+                return;
+            m_LifetimeBoxesReceived += boxes;
+            TaskBoard.Report(TaskType.ReceiveBoxes, boxes);
         }
 
-        /// <summary>Host: a home delivery to a customer's house was completed (Phase 5 missions).</summary>
-        public void ServerAddHomeDelivery()
+        /// <summary>Host: a home delivery reached the customer's house and was paid.</summary>
+        public void ServerAddHomeDelivery(long payment)
         {
-            if (IsServer)
-                m_HomeDeliveries++;
+            if (!IsServer)
+                return;
+            m_HomeDeliveries++;
+            m_Money.Value += payment;
+            m_LifetimeRevenue += payment;
+            var stats = m_Today.Value;
+            stats.DeliveryIncome += payment;
+            stats.Deliveries++;
+            m_Today.Value = stats;
+            TaskBoard.Report(TaskType.HomeDeliveries, 1);
         }
 
         public void ServerCustomerLost()
@@ -377,6 +464,11 @@ namespace KurdiMart.Economy
                 NotifyClientRpc("msg.need_level", product.RequiredLevel, RpcTarget.Single(sender, RpcTargetUse.Temp));
                 return;
             }
+            if (m_Upgrades != null && !m_Upgrades.HasLicense(product.Category))
+            {
+                ServerNotifyName(sender, "msg.need_license", "category." + product.Category.ToString().ToLowerInvariant());
+                return;
+            }
             boxes = Mathf.Clamp(boxes, 1, m_MaxBoxesPerOrder);
             var cost = product.BoxCost * boxes;
             if (cost > m_Money.Value)
@@ -407,6 +499,33 @@ namespace KurdiMart.Economy
         static void RaiseNotified(string key, int number) =>
             Notified?.Invoke(number != 0 ? Loc.Format(key, number) : Loc.Get(key));
 
+        /// <summary>Host: a localized message ({0} = number) for one player.</summary>
+        public void ServerNotify(ulong clientId, string key, int number) =>
+            NotifyClientRpc(key, number, RpcTarget.Single(clientId, RpcTargetUse.Temp));
+
+        /// <summary>Host: a localized message whose {0} is another localized text (e.g. a category name), for everyone.</summary>
+        public void ServerBroadcastName(string key, string nameKey) => BroadcastNameRpc(key, nameKey);
+
+        /// <summary>Host: like ServerBroadcastName, for one player.</summary>
+        public void ServerNotifyName(ulong clientId, string key, string nameKey) =>
+            NotifyNameClientRpc(key, nameKey, RpcTarget.Single(clientId, RpcTargetUse.Temp));
+
+        /// <summary>Host: a localized message whose {0} is an amount of money, for one player.</summary>
+        public void ServerNotifyMoney(ulong clientId, string key, long amount) =>
+            NotifyMoneyClientRpc(key, amount, RpcTarget.Single(clientId, RpcTargetUse.Temp));
+
+        [Rpc(SendTo.SpecifiedInParams)]
+        void NotifyMoneyClientRpc(FixedString64Bytes key, long amount, RpcParams rpcParams) =>
+            Notified?.Invoke(Loc.Format(key.ToString(), global::KurdiMart.Economy.Money.Format(amount)));
+
+        [Rpc(SendTo.Everyone)]
+        void BroadcastNameRpc(FixedString64Bytes key, FixedString64Bytes nameKey) =>
+            Notified?.Invoke(Loc.Format(key.ToString(), Loc.Get(nameKey.ToString())));
+
+        [Rpc(SendTo.SpecifiedInParams)]
+        void NotifyNameClientRpc(FixedString64Bytes key, FixedString64Bytes nameKey, RpcParams rpcParams) =>
+            Notified?.Invoke(Loc.Format(key.ToString(), Loc.Get(nameKey.ToString())));
+
         // ---------- save / load (host) ----------
 
         IEnumerator LoadNextFrame()
@@ -415,12 +534,25 @@ namespace KurdiMart.Economy
             yield return null;
             yield return null;
 
-            var data = GameSession.IsLocalSave && !GameSession.NewGame ? m_SaveStore.Load(GameSession.SaveSlot) : null;
+            StoreSaveData data = null;
+            if (GameSession.IsLocalSave && !GameSession.NewGame)
+            {
+                data = m_SaveStore.Load(GameSession.SaveSlot);
+                // The cloud copy wins when it is newer (played on another install of this account).
+                var cloud = CloudSaveStore.DownloadAsync(GameSession.SaveSlot);
+                while (!cloud.IsCompleted)
+                    yield return null;
+                var newer = CloudSaveStore.Newer(data, cloud.Result);
+                if (newer != data)
+                    Debug.Log($"[Save] Slot {GameSession.SaveSlot}: using the newer cloud save ({newer.SavedAtUtc}).");
+                data = newer;
+            }
+            // Loaded first, so StartNewStore can write the new store to its slot right away.
+            m_Loaded = true;
             if (data != null)
                 ApplySave(data);
             else
                 StartNewStore();
-            m_Loaded = true;
         }
 
         void StartNewStore()
@@ -434,10 +566,16 @@ namespace KurdiMart.Economy
             m_Xp.Value = 0;
             m_Level.Value = 1;
             m_Today.Value = new DayStats { ReputationStart = 3f };
+            m_StoreSeed = UnityEngine.Random.Range(1, int.MaxValue);
 
             m_Prices.Clear();
             foreach (var product in m_Catalog.Products)
                 m_Prices.Add(product != null ? product.MarketPrice : 0);
+
+            if (m_Upgrades != null)
+                m_Upgrades.ServerResetForNewStore();
+            if (m_TaskBoard != null)
+                m_TaskBoard.ServerResetForNewStore(1);
 
             foreach (var id in m_StarterProducts)
             {
@@ -468,6 +606,13 @@ namespace KurdiMart.Economy
             m_HomeDeliveries = data.HomeDeliveries;
             m_BestDayProfit = data.BestDayProfit;
             m_DaysCompleted = data.DaysCompleted;
+            m_StoreSeed = data.StoreSeed != 0 ? data.StoreSeed : UnityEngine.Random.Range(1, int.MaxValue);
+
+            // Licenses and fixtures first: shelves of bought upgrades must exist before they are filled.
+            if (m_Upgrades != null)
+                m_Upgrades.ServerRead(data);
+            if (m_TaskBoard != null)
+                m_TaskBoard.ServerRead(data, m_Day.Value);
 
             m_Prices.Clear();
             foreach (var product in m_Catalog.Products)
@@ -496,7 +641,7 @@ namespace KurdiMart.Economy
             }
         }
 
-        /// <summary>Host: writes the store to its save slot (Solo and LAN host; online stores use Cloud Save in Phase 5).</summary>
+        /// <summary>Host: writes the store to its save slot on this device and copies it to Cloud Save (Solo and LAN host).</summary>
         public void SaveNow()
         {
             if (!IsServer || !m_Loaded || !GameSession.IsLocalSave)
@@ -519,8 +664,13 @@ namespace KurdiMart.Economy
                 LifetimeBoxesReceived = m_LifetimeBoxesReceived,
                 HomeDeliveries = m_HomeDeliveries,
                 BestDayProfit = m_BestDayProfit,
-                DaysCompleted = m_DaysCompleted
+                DaysCompleted = m_DaysCompleted,
+                StoreSeed = m_StoreSeed
             };
+            if (m_Upgrades != null)
+                m_Upgrades.ServerWrite(data);
+            if (m_TaskBoard != null)
+                m_TaskBoard.ServerWrite(data);
 
             for (var i = 0; i < m_Prices.Count; i++)
             {
@@ -554,6 +704,7 @@ namespace KurdiMart.Economy
             }
 
             m_SaveStore.Save(GameSession.SaveSlot, data);
+            CloudSaveStore.UploadInBackground(GameSession.SaveSlot, data);
         }
 
         /// <summary>The host's profile is the store's brand: its name and logo (sign, HUD, leaderboards).</summary>

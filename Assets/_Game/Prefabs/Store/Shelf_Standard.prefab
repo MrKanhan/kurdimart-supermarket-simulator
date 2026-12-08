@@ -1,6 +1,6 @@
 %YAML 1.1
 %TAG !u! tag:unity3d.com,2011:
---- !u!1 &488164537488983271
+--- !u!1 &541670484667840040
 GameObject:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -8,8 +8,8 @@ GameObject:
   m_PrefabAsset: {fileID: 0}
   serializedVersion: 6
   m_Component:
-  - component: {fileID: 308217198695465198}
-  - component: {fileID: 8458413121106537948}
+  - component: {fileID: 5655340922422479250}
+  - component: {fileID: 2930543136515605439}
   m_Layer: 0
   m_Name: PriceTag
   m_TagString: Untagged
@@ -17,28 +17,28 @@ GameObject:
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 22
   m_IsActive: 1
---- !u!4 &308217198695465198
+--- !u!4 &5655340922422479250
 Transform:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 488164537488983271}
+  m_GameObject: {fileID: 541670484667840040}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
   m_LocalPosition: {x: 0, y: -0.025, z: 0.25}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
-  m_Father: {fileID: 5544270284835115936}
+  m_Father: {fileID: 1650844376291022988}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!114 &8458413121106537948
+--- !u!114 &2930543136515605439
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 488164537488983271}
+  m_GameObject: {fileID: 541670484667840040}
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 7f03c5fc3b747534487c098af409d483, type: 3}
@@ -82,7 +82,7 @@ Transform:
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children:
-  - {fileID: 308217198695465198}
+  - {fileID: 4607338649066159123}
   m_Father: {fileID: 4905589699300891549}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!65 &6523233785683270660
@@ -123,7 +123,7 @@ MonoBehaviour:
   m_MaxRows: 4
   m_MaxLayers: 2
   m_Fixture: 0
-  m_PriceTag: {fileID: 8458413121106537948}
+  m_PriceTag: {fileID: 8166452144778500057}
 --- !u!1 &1218983560905384614
 GameObject:
   m_ObjectHideFlags: 0
@@ -164,7 +164,7 @@ MeshFilter:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1218983560905384614}
-  m_Mesh: {fileID: 4947532625110206475, guid: 27f62c2677131bb439dd99eca9399801, type: 2}
+  m_Mesh: {fileID: -6392040689825453497, guid: 27f62c2677131bb439dd99eca9399801, type: 2}
 --- !u!23 &7258509185063367767
 MeshRenderer:
   m_ObjectHideFlags: 0
@@ -255,7 +255,7 @@ MeshFilter:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1382936994995028273}
-  m_Mesh: {fileID: -1000059334623258329, guid: 27f62c2677131bb439dd99eca9399801, type: 2}
+  m_Mesh: {fileID: 105300175463152467, guid: 27f62c2677131bb439dd99eca9399801, type: 2}
 --- !u!23 &7843340805592349382
 MeshRenderer:
   m_ObjectHideFlags: 0
@@ -306,7 +306,7 @@ MeshRenderer:
   m_SortingOrder: 0
   m_MaskInteraction: 0
   m_AdditionalVertexStreams: {fileID: 0}
---- !u!1 &1762829615872247337
+--- !u!1 &1395507044460183125
 GameObject:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -314,8 +314,8 @@ GameObject:
   m_PrefabAsset: {fileID: 0}
   serializedVersion: 6
   m_Component:
-  - component: {fileID: 1937921682876281035}
-  - component: {fileID: 7541202217102328709}
+  - component: {fileID: 5093858379393379010}
+  - component: {fileID: 6553176933594491566}
   m_Layer: 0
   m_Name: PriceTag
   m_TagString: Untagged
@@ -323,13 +323,13 @@ GameObject:
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 22
   m_IsActive: 1
---- !u!4 &1937921682876281035
+--- !u!4 &5093858379393379010
 Transform:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1762829615872247337}
+  m_GameObject: {fileID: 1395507044460183125}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
   m_LocalPosition: {x: 0, y: -0.025, z: 0.25}
@@ -338,13 +338,13 @@ Transform:
   m_Children: []
   m_Father: {fileID: 1872093415494333663}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!114 &7541202217102328709
+--- !u!114 &6553176933594491566
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1762829615872247337}
+  m_GameObject: {fileID: 1395507044460183125}
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 7f03c5fc3b747534487c098af409d483, type: 3}
@@ -397,7 +397,7 @@ MeshFilter:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1895793410884516346}
-  m_Mesh: {fileID: -5857107217871614619, guid: 27f62c2677131bb439dd99eca9399801, type: 2}
+  m_Mesh: {fileID: -7522011895150220636, guid: 27f62c2677131bb439dd99eca9399801, type: 2}
 --- !u!23 &6423462798368178908
 MeshRenderer:
   m_ObjectHideFlags: 0
@@ -478,7 +478,7 @@ Transform:
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
-  m_Father: {fileID: 6971361901466818606}
+  m_Father: {fileID: 8498018113967702256}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!114 &7781363195158785038
 MonoBehaviour:
@@ -487,6 +487,210 @@ MonoBehaviour:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 2058372476873698797}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 7f03c5fc3b747534487c098af409d483, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::KurdiMart.World.WorldLabel
+  m_Key: 
+  m_Number: 0
+  m_MaxDistance: 4.5
+  m_Highlight: 0
+  m_CheckOcclusion: 1
+  m_StyleClass: price-tag
+  m_FrontOnly: 1
+--- !u!1 &2556024319917934980
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 5705287903631686095}
+  - component: {fileID: 3514221404668641738}
+  m_Layer: 0
+  m_Name: PriceTag
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 22
+  m_IsActive: 1
+--- !u!4 &5705287903631686095
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2556024319917934980}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: -0.025, z: 0.25}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 6971361901466818606}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &3514221404668641738
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2556024319917934980}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 7f03c5fc3b747534487c098af409d483, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::KurdiMart.World.WorldLabel
+  m_Key: 
+  m_Number: 0
+  m_MaxDistance: 4.5
+  m_Highlight: 0
+  m_CheckOcclusion: 1
+  m_StyleClass: price-tag
+  m_FrontOnly: 1
+--- !u!1 &3091665538873128442
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1407964586574075041}
+  - component: {fileID: 8866427182517730485}
+  m_Layer: 0
+  m_Name: PriceTag
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 22
+  m_IsActive: 1
+--- !u!4 &1407964586574075041
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3091665538873128442}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: -0.025, z: 0.25}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 6157332362016225020}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &8866427182517730485
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3091665538873128442}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 7f03c5fc3b747534487c098af409d483, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::KurdiMart.World.WorldLabel
+  m_Key: 
+  m_Number: 0
+  m_MaxDistance: 4.5
+  m_Highlight: 0
+  m_CheckOcclusion: 1
+  m_StyleClass: price-tag
+  m_FrontOnly: 1
+--- !u!1 &3642941427250380536
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 4607338649066159123}
+  - component: {fileID: 8166452144778500057}
+  m_Layer: 0
+  m_Name: PriceTag
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 22
+  m_IsActive: 1
+--- !u!4 &4607338649066159123
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3642941427250380536}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: -0.025, z: 0.25}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 5544270284835115936}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &8166452144778500057
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3642941427250380536}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 7f03c5fc3b747534487c098af409d483, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::KurdiMart.World.WorldLabel
+  m_Key: 
+  m_Number: 0
+  m_MaxDistance: 4.5
+  m_Highlight: 0
+  m_CheckOcclusion: 1
+  m_StyleClass: price-tag
+  m_FrontOnly: 1
+--- !u!1 &3664179186738365147
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1917275343460352588}
+  - component: {fileID: 4289846352364120183}
+  m_Layer: 0
+  m_Name: PriceTag
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 22
+  m_IsActive: 1
+--- !u!4 &1917275343460352588
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3664179186738365147}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: -0.025, z: 0.25}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 7787586336185678271}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &4289846352364120183
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3664179186738365147}
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 7f03c5fc3b747534487c098af409d483, type: 3}
@@ -530,7 +734,7 @@ Transform:
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children:
-  - {fileID: 9139510083581915723}
+  - {fileID: 5705287903631686095}
   m_Father: {fileID: 4905589699300891549}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!65 &484000680722198211
@@ -571,58 +775,7 @@ MonoBehaviour:
   m_MaxRows: 4
   m_MaxLayers: 2
   m_Fixture: 0
-  m_PriceTag: {fileID: 7781363195158785038}
---- !u!1 &4007035982136401259
-GameObject:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  serializedVersion: 6
-  m_Component:
-  - component: {fileID: 985871387722301501}
-  - component: {fileID: 3086555120499407923}
-  m_Layer: 0
-  m_Name: PriceTag
-  m_TagString: Untagged
-  m_Icon: {fileID: 0}
-  m_NavMeshLayer: 0
-  m_StaticEditorFlags: 22
-  m_IsActive: 1
---- !u!4 &985871387722301501
-Transform:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 4007035982136401259}
-  serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0, y: -0.025, z: 0.25}
-  m_LocalScale: {x: 1, y: 1, z: 1}
-  m_ConstrainProportionsScale: 0
-  m_Children: []
-  m_Father: {fileID: 6157332362016225020}
-  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!114 &3086555120499407923
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 4007035982136401259}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 7f03c5fc3b747534487c098af409d483, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::KurdiMart.World.WorldLabel
-  m_Key: 
-  m_Number: 0
-  m_MaxDistance: 4.5
-  m_Highlight: 0
-  m_CheckOcclusion: 1
-  m_StyleClass: price-tag
-  m_FrontOnly: 1
+  m_PriceTag: {fileID: 3514221404668641738}
 --- !u!1 &4856075861809213671
 GameObject:
   m_ObjectHideFlags: 0
@@ -663,7 +816,7 @@ MeshFilter:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 4856075861809213671}
-  m_Mesh: {fileID: 4947532625110206475, guid: 27f62c2677131bb439dd99eca9399801, type: 2}
+  m_Mesh: {fileID: -6392040689825453497, guid: 27f62c2677131bb439dd99eca9399801, type: 2}
 --- !u!23 &6776834844933815368
 MeshRenderer:
   m_ObjectHideFlags: 0
@@ -754,7 +907,7 @@ MeshFilter:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 5081478880345163859}
-  m_Mesh: {fileID: -1000059334623258329, guid: 27f62c2677131bb439dd99eca9399801, type: 2}
+  m_Mesh: {fileID: 105300175463152467, guid: 27f62c2677131bb439dd99eca9399801, type: 2}
 --- !u!23 &2655745552309944975
 MeshRenderer:
   m_ObjectHideFlags: 0
@@ -845,7 +998,7 @@ MeshFilter:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 5096363798528082811}
-  m_Mesh: {fileID: 4947532625110206475, guid: 27f62c2677131bb439dd99eca9399801, type: 2}
+  m_Mesh: {fileID: -6392040689825453497, guid: 27f62c2677131bb439dd99eca9399801, type: 2}
 --- !u!23 &2934653043236820374
 MeshRenderer:
   m_ObjectHideFlags: 0
@@ -927,7 +1080,7 @@ Transform:
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children:
-  - {fileID: 985871387722301501}
+  - {fileID: 1407964586574075041}
   m_Father: {fileID: 4905589699300891549}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!65 &7164781487045565595
@@ -968,7 +1121,7 @@ MonoBehaviour:
   m_MaxRows: 4
   m_MaxLayers: 2
   m_Fixture: 0
-  m_PriceTag: {fileID: 3086555120499407923}
+  m_PriceTag: {fileID: 8866427182517730485}
 --- !u!1 &5428985868413732200
 GameObject:
   m_ObjectHideFlags: 0
@@ -1009,7 +1162,7 @@ MeshFilter:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 5428985868413732200}
-  m_Mesh: {fileID: -516813829945660224, guid: 27f62c2677131bb439dd99eca9399801, type: 2}
+  m_Mesh: {fileID: 5181736917973715689, guid: 27f62c2677131bb439dd99eca9399801, type: 2}
 --- !u!23 &8832358790802279366
 MeshRenderer:
   m_ObjectHideFlags: 0
@@ -1060,57 +1213,6 @@ MeshRenderer:
   m_SortingOrder: 0
   m_MaskInteraction: 0
   m_AdditionalVertexStreams: {fileID: 0}
---- !u!1 &5507111204859553333
-GameObject:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  serializedVersion: 6
-  m_Component:
-  - component: {fileID: 8774770710394943164}
-  - component: {fileID: 5754708725588183384}
-  m_Layer: 0
-  m_Name: PriceTag
-  m_TagString: Untagged
-  m_Icon: {fileID: 0}
-  m_NavMeshLayer: 0
-  m_StaticEditorFlags: 22
-  m_IsActive: 1
---- !u!4 &8774770710394943164
-Transform:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 5507111204859553333}
-  serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0, y: -0.025, z: 0.25}
-  m_LocalScale: {x: 1, y: 1, z: 1}
-  m_ConstrainProportionsScale: 0
-  m_Children: []
-  m_Father: {fileID: 8498018113967702256}
-  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!114 &5754708725588183384
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 5507111204859553333}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 7f03c5fc3b747534487c098af409d483, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::KurdiMart.World.WorldLabel
-  m_Key: 
-  m_Number: 0
-  m_MaxDistance: 4.5
-  m_Highlight: 0
-  m_CheckOcclusion: 1
-  m_StyleClass: price-tag
-  m_FrontOnly: 1
 --- !u!1 &5883081953867665682
 GameObject:
   m_ObjectHideFlags: 0
@@ -1142,7 +1244,7 @@ Transform:
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children:
-  - {fileID: 5577221166156913274}
+  - {fileID: 9118448030750352287}
   m_Father: {fileID: 4905589699300891549}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!65 &2889341701304801128
@@ -1183,7 +1285,58 @@ MonoBehaviour:
   m_MaxRows: 4
   m_MaxLayers: 2
   m_Fixture: 0
-  m_PriceTag: {fileID: 7638887927563916213}
+  m_PriceTag: {fileID: 5460353547675854645}
+--- !u!1 &6215053153573340788
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 9118448030750352287}
+  - component: {fileID: 5460353547675854645}
+  m_Layer: 0
+  m_Name: PriceTag
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 22
+  m_IsActive: 1
+--- !u!4 &9118448030750352287
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6215053153573340788}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: -0.025, z: 0.25}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 6262504221903785716}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &5460353547675854645
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6215053153573340788}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 7f03c5fc3b747534487c098af409d483, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::KurdiMart.World.WorldLabel
+  m_Key: 
+  m_Number: 0
+  m_MaxDistance: 4.5
+  m_Highlight: 0
+  m_CheckOcclusion: 1
+  m_StyleClass: price-tag
+  m_FrontOnly: 1
 --- !u!1 &6243828171107502739
 GameObject:
   m_ObjectHideFlags: 0
@@ -1224,7 +1377,7 @@ MeshFilter:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 6243828171107502739}
-  m_Mesh: {fileID: -5857107217871614619, guid: 27f62c2677131bb439dd99eca9399801, type: 2}
+  m_Mesh: {fileID: -7522011895150220636, guid: 27f62c2677131bb439dd99eca9399801, type: 2}
 --- !u!23 &8775881524234169233
 MeshRenderer:
   m_ObjectHideFlags: 0
@@ -1306,7 +1459,7 @@ Transform:
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children:
-  - {fileID: 8774770710394943164}
+  - {fileID: 9139510083581915723}
   m_Father: {fileID: 4905589699300891549}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!65 &7399276976675231429
@@ -1347,7 +1500,7 @@ MonoBehaviour:
   m_MaxRows: 4
   m_MaxLayers: 2
   m_Fixture: 0
-  m_PriceTag: {fileID: 5754708725588183384}
+  m_PriceTag: {fileID: 7781363195158785038}
 --- !u!1 &6389935941694056785
 GameObject:
   m_ObjectHideFlags: 0
@@ -1388,7 +1541,7 @@ MeshFilter:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 6389935941694056785}
-  m_Mesh: {fileID: -5857107217871614619, guid: 27f62c2677131bb439dd99eca9399801, type: 2}
+  m_Mesh: {fileID: -7522011895150220636, guid: 27f62c2677131bb439dd99eca9399801, type: 2}
 --- !u!23 &358348119897904069
 MeshRenderer:
   m_ObjectHideFlags: 0
@@ -1479,7 +1632,7 @@ MeshFilter:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 6532606519091369186}
-  m_Mesh: {fileID: -802589127811038904, guid: 27f62c2677131bb439dd99eca9399801, type: 2}
+  m_Mesh: {fileID: -5189087722734400459, guid: 27f62c2677131bb439dd99eca9399801, type: 2}
 --- !u!23 &4365166305786176541
 MeshRenderer:
   m_ObjectHideFlags: 0
@@ -1561,7 +1714,7 @@ Transform:
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children:
-  - {fileID: 1937921682876281035}
+  - {fileID: 5093858379393379010}
   m_Father: {fileID: 4905589699300891549}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!65 &5235026798195379292
@@ -1602,7 +1755,7 @@ MonoBehaviour:
   m_MaxRows: 4
   m_MaxLayers: 2
   m_Fixture: 0
-  m_PriceTag: {fileID: 7541202217102328709}
+  m_PriceTag: {fileID: 6553176933594491566}
 --- !u!1 &7830373828085299280
 GameObject:
   m_ObjectHideFlags: 0
@@ -1643,7 +1796,7 @@ MeshFilter:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 7830373828085299280}
-  m_Mesh: {fileID: 4947532625110206475, guid: 27f62c2677131bb439dd99eca9399801, type: 2}
+  m_Mesh: {fileID: -6392040689825453497, guid: 27f62c2677131bb439dd99eca9399801, type: 2}
 --- !u!23 &6883841340057299081
 MeshRenderer:
   m_ObjectHideFlags: 0
@@ -1725,7 +1878,7 @@ Transform:
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children:
-  - {fileID: 1988418149800229223}
+  - {fileID: 5655340922422479250}
   m_Father: {fileID: 4905589699300891549}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!65 &8592662085605083854
@@ -1766,7 +1919,7 @@ MonoBehaviour:
   m_MaxRows: 4
   m_MaxLayers: 2
   m_Fixture: 0
-  m_PriceTag: {fileID: 539023233633230232}
+  m_PriceTag: {fileID: 2930543136515605439}
 --- !u!1 &8026027069026839194
 GameObject:
   m_ObjectHideFlags: 0
@@ -1851,7 +2004,7 @@ MeshFilter:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 8237676786397155599}
-  m_Mesh: {fileID: -5857107217871614619, guid: 27f62c2677131bb439dd99eca9399801, type: 2}
+  m_Mesh: {fileID: -7522011895150220636, guid: 27f62c2677131bb439dd99eca9399801, type: 2}
 --- !u!23 &8954649751938122482
 MeshRenderer:
   m_ObjectHideFlags: 0
@@ -1933,7 +2086,7 @@ Transform:
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children:
-  - {fileID: 715271801091745350}
+  - {fileID: 1917275343460352588}
   m_Father: {fileID: 4905589699300891549}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!65 &4413139001216775235
@@ -1974,58 +2127,7 @@ MonoBehaviour:
   m_MaxRows: 4
   m_MaxLayers: 2
   m_Fixture: 0
-  m_PriceTag: {fileID: 9058200890566804449}
---- !u!1 &8492581021508260843
-GameObject:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  serializedVersion: 6
-  m_Component:
-  - component: {fileID: 715271801091745350}
-  - component: {fileID: 9058200890566804449}
-  m_Layer: 0
-  m_Name: PriceTag
-  m_TagString: Untagged
-  m_Icon: {fileID: 0}
-  m_NavMeshLayer: 0
-  m_StaticEditorFlags: 22
-  m_IsActive: 1
---- !u!4 &715271801091745350
-Transform:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 8492581021508260843}
-  serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0, y: -0.025, z: 0.25}
-  m_LocalScale: {x: 1, y: 1, z: 1}
-  m_ConstrainProportionsScale: 0
-  m_Children: []
-  m_Father: {fileID: 7787586336185678271}
-  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!114 &9058200890566804449
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 8492581021508260843}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 7f03c5fc3b747534487c098af409d483, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::KurdiMart.World.WorldLabel
-  m_Key: 
-  m_Number: 0
-  m_MaxDistance: 4.5
-  m_Highlight: 0
-  m_CheckOcclusion: 1
-  m_StyleClass: price-tag
-  m_FrontOnly: 1
+  m_PriceTag: {fileID: 4289846352364120183}
 --- !u!1 &8715339487290642347
 GameObject:
   m_ObjectHideFlags: 0
@@ -2157,7 +2259,7 @@ MeshFilter:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 8875184140312025220}
-  m_Mesh: {fileID: 971196917891397743, guid: 27f62c2677131bb439dd99eca9399801, type: 2}
+  m_Mesh: {fileID: -7586725550039010523, guid: 27f62c2677131bb439dd99eca9399801, type: 2}
 --- !u!23 &7437909144258306986
 MeshRenderer:
   m_ObjectHideFlags: 0
@@ -2261,105 +2363,3 @@ BoxCollider:
   serializedVersion: 3
   m_Size: {x: 2, y: 1.84, z: 0.5}
   m_Center: {x: 0, y: 0, z: 0}
---- !u!1 &8933712933332102325
-GameObject:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  serializedVersion: 6
-  m_Component:
-  - component: {fileID: 1988418149800229223}
-  - component: {fileID: 539023233633230232}
-  m_Layer: 0
-  m_Name: PriceTag
-  m_TagString: Untagged
-  m_Icon: {fileID: 0}
-  m_NavMeshLayer: 0
-  m_StaticEditorFlags: 22
-  m_IsActive: 1
---- !u!4 &1988418149800229223
-Transform:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 8933712933332102325}
-  serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0, y: -0.025, z: 0.25}
-  m_LocalScale: {x: 1, y: 1, z: 1}
-  m_ConstrainProportionsScale: 0
-  m_Children: []
-  m_Father: {fileID: 1650844376291022988}
-  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!114 &539023233633230232
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 8933712933332102325}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 7f03c5fc3b747534487c098af409d483, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::KurdiMart.World.WorldLabel
-  m_Key: 
-  m_Number: 0
-  m_MaxDistance: 4.5
-  m_Highlight: 0
-  m_CheckOcclusion: 1
-  m_StyleClass: price-tag
-  m_FrontOnly: 1
---- !u!1 &9056642020891707597
-GameObject:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  serializedVersion: 6
-  m_Component:
-  - component: {fileID: 5577221166156913274}
-  - component: {fileID: 7638887927563916213}
-  m_Layer: 0
-  m_Name: PriceTag
-  m_TagString: Untagged
-  m_Icon: {fileID: 0}
-  m_NavMeshLayer: 0
-  m_StaticEditorFlags: 22
-  m_IsActive: 1
---- !u!4 &5577221166156913274
-Transform:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 9056642020891707597}
-  serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0, y: -0.025, z: 0.25}
-  m_LocalScale: {x: 1, y: 1, z: 1}
-  m_ConstrainProportionsScale: 0
-  m_Children: []
-  m_Father: {fileID: 6262504221903785716}
-  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!114 &7638887927563916213
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 9056642020891707597}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 7f03c5fc3b747534487c098af409d483, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::KurdiMart.World.WorldLabel
-  m_Key: 
-  m_Number: 0
-  m_MaxDistance: 4.5
-  m_Highlight: 0
-  m_CheckOcclusion: 1
-  m_StyleClass: price-tag
-  m_FrontOnly: 1

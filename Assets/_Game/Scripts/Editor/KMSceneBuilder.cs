@@ -218,6 +218,78 @@ namespace KurdiMart.EditorTools
         {
             KMUtil.EnsureFolder(System.IO.Path.GetDirectoryName(KMPaths.CustomerPrefab).Replace('\\', '/'));
             var root = new GameObject("Customer");
+            var (look, bubble) = BuildPerson(root, 1.35f);
+            var customer = root.AddComponent<Customer>();
+            KMUtil.Set(customer, "m_Bubble", bubble);
+            KMUtil.Set(customer, "m_Look", look);
+
+            var prefab = KMUtil.SavePrefab(root, KMPaths.CustomerPrefab);
+            KMNetUtil.RefreshPrefab(prefab);
+            return prefab;
+        }
+
+        /// <summary>A hired worker: the customer body in the green KurdiMart uniform, with a job name tag.</summary>
+        public static GameObject BuildStaff()
+        {
+            var root = new GameObject("Staff");
+            var (look, _) = BuildPerson(root, 1.7f);
+            var tagGo = KMShapes.Group(root.transform, "NameTag", new Vector3(0f, 2.3f, 0f));
+            var nameTag = tagGo.AddComponent<WorldLabel>();
+            KMUtil.Set(nameTag, "m_MaxDistance", 18f);
+            KMUtil.Set(nameTag, "m_CheckOcclusion", true);
+            KMUtil.Set(nameTag, "m_StyleClass", "name-tag");
+            // Workers never block the crosshair (shelves and customers behind them stay usable).
+            KMUtil.SetLayerRecursively(root, KMUtil.IgnoreRaycastLayer);
+
+            var member = root.AddComponent<KurdiMart.Staff.StaffMember>();
+            KMUtil.Set(member, "m_Look", look);
+            KMUtil.Set(member, "m_NameTag", nameTag);
+
+            var prefab = KMUtil.SavePrefab(root, KMPaths.StaffPrefab);
+            KMNetUtil.RefreshPrefab(prefab);
+            return prefab;
+        }
+
+        /// <summary>A spill (puddle) or trash (crumpled bags and a can) on the floor; Use cleans it.</summary>
+        public static GameObject BuildMess()
+        {
+            KMUtil.EnsureFolder(KMPaths.StorePrefabs);
+            var root = new GameObject("Mess");
+            var spill = KMShapes.Group(root.transform, "Spill", Vector3.zero);
+            var puddle = KMMaterials.Solid("mess_puddle", KMUtil.Hex("#9C6B2F"), 0.9f);
+            KMShapes.Cylinder(spill.transform, "Puddle", new Vector3(0f, 0.004f, 0f), 0.85f, 0.008f, puddle);
+            KMShapes.Cylinder(spill.transform, "Splash", new Vector3(0.32f, 0.005f, 0.18f), 0.35f, 0.008f, puddle);
+            var trash = KMShapes.Group(root.transform, "Trash", Vector3.zero);
+            var paper = KMMaterials.Solid("mess_paper", KMUtil.Hex("#ECE6D6"), 0.2f);
+            var bag = KMMaterials.Solid("mess_bag", KMUtil.Hex("#3E8E5A"), 0.5f);
+            KMShapes.BoxAt(trash.transform, "Paper", new Vector3(-0.12f, 0.05f, 0.05f), new Vector3(0.16f, 0.1f, 0.14f), Quaternion.Euler(12f, 30f, 8f), paper, null, false);
+            KMShapes.BoxAt(trash.transform, "Bag", new Vector3(0.14f, 0.05f, -0.06f), new Vector3(0.22f, 0.1f, 0.18f), Quaternion.Euler(-10f, -20f, 14f), bag, null, false);
+            KMShapes.Cylinder(trash.transform, "Can", new Vector3(0.02f, 0f, 0.2f), 0.07f, 0.12f, KMPalette.CanSilver);
+            trash.SetActive(false);
+
+            var trigger = root.AddComponent<BoxCollider>();
+            trigger.isTrigger = true;
+            trigger.center = new Vector3(0f, 0.15f, 0f);
+            trigger.size = new Vector3(0.9f, 0.3f, 0.9f);
+            var networkObject = root.AddComponent<NetworkObject>();
+            networkObject.AutoObjectParentSync = false;
+            root.AddComponent<NavMeshModifier>().ignoreFromBuild = true;
+
+            var mess = root.AddComponent<KurdiMart.Cleaning.Mess>();
+            KMUtil.Set(mess, "m_SpillVisual", spill);
+            KMUtil.Set(mess, "m_TrashVisual", trash);
+
+            var prefab = KMUtil.SavePrefab(root, KMPaths.MessPrefab);
+            KMNetUtil.RefreshPrefab(prefab);
+            return prefab;
+        }
+
+        /// <summary>
+        /// A walking person moved by the host (NavMeshAgent) and seen by everyone (NetworkTransform):
+        /// box body with hair and headwear options, a speech bubble and CustomerLook for colors.
+        /// </summary>
+        static (CustomerLook look, WorldLabel bubble) BuildPerson(GameObject root, float speed)
+        {
             var cloth = KMMaterials.Solid("customer_cloth", Color.white, 0.3f);
             var skin = KMMaterials.Solid("customer_skin", Color.white, 0.35f);
             var hair = KMMaterials.Solid("customer_hair", Color.white, 0.2f);
@@ -291,7 +363,7 @@ namespace KurdiMart.EditorTools
             var agent = root.AddComponent<UnityEngine.AI.NavMeshAgent>();
             agent.radius = 0.3f;
             agent.height = 1.8f;
-            agent.speed = 1.35f;
+            agent.speed = speed;
             agent.angularSpeed = 420f;
             agent.acceleration = 8f;
             agent.stoppingDistance = 0.1f;
@@ -322,14 +394,7 @@ namespace KurdiMart.EditorTools
             KMUtil.Set(look, "m_RightArm", armR);
             KMUtil.Set(look, "m_Body", b);
             KMUtil.Set(look, "m_Bubble", bubble);
-
-            var customer = root.AddComponent<Customer>();
-            KMUtil.Set(customer, "m_Bubble", bubble);
-            KMUtil.Set(customer, "m_Look", look);
-
-            var prefab = KMUtil.SavePrefab(root, KMPaths.CustomerPrefab);
-            KMNetUtil.RefreshPrefab(prefab);
-            return prefab;
+            return (look, bubble);
         }
 
         // ---------- network root (NetworkManager + transport + LAN discovery + GameNetwork) ----------
@@ -423,8 +488,9 @@ namespace KurdiMart.EditorTools
             // Walkable area: the store, its forecourt and the sidewalk in front of the neighbors.
             var surface = managerGo.AddComponent<NavMeshSurface>();
             surface.collectObjects = CollectObjects.Volume;
-            surface.center = new Vector3(0f, 2f, 6.5f);
-            surface.size = new Vector3(36f, 6f, 23f);
+            // z from -5 to 21: forecourt, store and the back hall (upgrade).
+            surface.center = new Vector3(0f, 2f, 8f);
+            surface.size = new Vector3(36f, 6f, 26f);
             surface.useGeometry = UnityEngine.AI.NavMeshCollectGeometry.PhysicsColliders;
             surface.layerMask = ~0;
 
@@ -439,6 +505,28 @@ namespace KurdiMart.EditorTools
             KMUtil.SetArray(customers, "m_ExitPoints", new List<Transform> { west, east });
             KMUtil.Set(customers, "m_EntranceOutside", FindChild(store, KMStoreBuilder.EntranceOutsideName));
             KMUtil.Set(customers, "m_EntranceInside", FindChild(store, KMStoreBuilder.EntranceInsideName));
+
+            // Phase 5: licenses/upgrades/staff, tasks, messes, workers and home deliveries.
+            var progression = AssetDatabase.LoadAssetAtPath<KurdiMart.Progression.ProgressionCatalog>(KMPaths.ProgressionCatalogAsset);
+            var staffPrefab = AssetDatabase.LoadAssetAtPath<GameObject>(KMPaths.StaffPrefab);
+            var messPrefab = AssetDatabase.LoadAssetAtPath<GameObject>(KMPaths.MessPrefab);
+            if (progression == null || staffPrefab == null || messPrefab == null)
+                throw new System.InvalidOperationException("Build the progression catalog, staff and mess prefabs before the City scene.");
+            var upgrades = managerGo.AddComponent<KurdiMart.Progression.StoreUpgrades>();
+            KMUtil.Set(upgrades, "m_Catalog", progression);
+            KMUtil.Set(upgrades, "m_CustomerSpawner", customers);
+            var tasks = managerGo.AddComponent<KurdiMart.Progression.TaskBoard>();
+            KMUtil.Set(tasks, "m_Catalog", progression);
+            var messes = managerGo.AddComponent<KurdiMart.Cleaning.MessSpawner>();
+            KMUtil.Set(messes, "m_Prefab", messPrefab.GetComponent<KurdiMart.Cleaning.Mess>());
+            var idle = KMShapes.Group(managerGo.transform, "StaffIdlePoints", Vector3.zero).transform;
+            var restockerIdle = KMShapes.Group(idle, "Restocker", new Vector3(-5.5f, KMStoreBuilder.FloorTop, 5.2f)).transform;
+            var cleanerIdle = KMShapes.Group(idle, "Cleaner", new Vector3(-2f, KMStoreBuilder.FloorTop, 5.8f)).transform;
+            var staff = managerGo.AddComponent<KurdiMart.Staff.StaffManager>();
+            KMUtil.Set(staff, "m_Prefab", staffPrefab.GetComponent<KurdiMart.Staff.StaffMember>());
+            KMUtil.Set(staff, "m_Customers", customers);
+            KMUtil.SetArray(staff, "m_IdlePoints", new List<Transform> { restockerIdle, cleanerIdle });
+            managerGo.AddComponent<KurdiMart.Delivery.HomeDeliveryService>();
 
             // Sun and sky follow the store clock; the forecourt lights come on in the evening.
             var dayGo = new GameObject("DayCycle");

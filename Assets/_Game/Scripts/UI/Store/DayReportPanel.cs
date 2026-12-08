@@ -42,8 +42,16 @@ namespace KurdiMart.UI.Store
             m_Title.text = Loc.Format("report.title", state.Day);
             m_Rows.Clear();
             AddRow("report.revenue", Money.Format(stats.Revenue));
+            if (stats.DeliveryIncome > 0)
+                AddRow("report.deliveries", $"{Money.Format(stats.DeliveryIncome)} ({stats.Deliveries})");
+            if (stats.Rewards > 0)
+                AddRow("report.rewards", Money.Format(stats.Rewards));
             AddRow("report.stock", Cost(stats.StockCost));
             AddRow("report.bills", Cost(stats.Bills));
+            if (stats.Wages > 0)
+                AddRow("report.wages", Cost(stats.Wages));
+            if (stats.Investments > 0)
+                AddRow("report.investments", Cost(stats.Investments));
             if (stats.ChangeLost > 0)
                 AddRow("report.change_lost", Cost(stats.ChangeLost));
             AddRow("report.customers", stats.Customers.ToString());

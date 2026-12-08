@@ -167,7 +167,42 @@ namespace KurdiMart.Checkout
         [Rpc(SendTo.Server)]
         void ScanRpc(int itemIndex, RpcParams rpcParams = default)
         {
-            if (m_Stage.Value != CheckoutStage.Scanning || itemIndex < 0 || itemIndex >= m_Items.Count || !SenderIsNear(rpcParams))
+            if (SenderIsNear(rpcParams))
+                ServerScan(itemIndex);
+        }
+
+        /// <summary>
+        /// Host: one step of work for a hired cashier: scan the next item, or take the payment
+        /// (always the exact change and the exact card amount). False when there is nothing to do.
+        /// </summary>
+        public bool ServerStaffStep()
+        {
+            if (!IsServer)
+                return false;
+            switch (m_Stage.Value)
+            {
+                case CheckoutStage.Scanning:
+                    for (var i = 0; i < m_Items.Count; i++)
+                    {
+                        if (!m_Items[i].Scanned)
+                        {
+                            ServerScan(i);
+                            return true;
+                        }
+                    }
+                    return false;
+                case CheckoutStage.AwaitCash:
+                case CheckoutStage.AwaitCard:
+                    Complete(CheckoutResult.Correct);
+                    return true;
+                default:
+                    return false;
+            }
+        }
+
+        void ServerScan(int itemIndex)
+        {
+            if (m_Stage.Value != CheckoutStage.Scanning || itemIndex < 0 || itemIndex >= m_Items.Count)
                 return;
             var item = m_Items[itemIndex];
             if (item.Scanned)

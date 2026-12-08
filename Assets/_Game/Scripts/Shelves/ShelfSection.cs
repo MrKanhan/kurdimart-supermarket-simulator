@@ -44,6 +44,22 @@ namespace KurdiMart.Shelves
         readonly NetworkVariable<int> m_Count = new NetworkVariable<int>();
         readonly List<GameObject> m_Items = new List<GameObject>();
         ProductDefinition m_VisualProduct;
+        Progression.Buildable m_Buildable;
+        bool m_BuildableChecked;
+
+        /// <summary>False while the fixture is not bought yet (an upgrade the owner has not built).</summary>
+        public bool IsAvailable
+        {
+            get
+            {
+                if (!m_BuildableChecked)
+                {
+                    m_Buildable = Progression.Buildable.Owning(this);
+                    m_BuildableChecked = true;
+                }
+                return m_Buildable == null || m_Buildable.IsVisible;
+            }
+        }
 
         public static IReadOnlyList<ShelfSection> All => s_All;
 
@@ -124,7 +140,7 @@ namespace KurdiMart.Shelves
 
         public ShelfAcceptResult CanAccept(ProductDefinition product)
         {
-            if (product == null)
+            if (product == null || !IsAvailable)
                 return ShelfAcceptResult.DoesNotFit;
             if (product.Fixture != m_Fixture)
                 return ShelfAcceptResult.WrongFixture;
@@ -151,8 +167,8 @@ namespace KurdiMart.Shelves
             var box = ProductBox.HeldBy(rpcParams.Receive.SenderClientId);
             if (box == null || !box.IsOpen || box.IsEmpty || CanAccept(box.Product) != ShelfAcceptResult.Ok)
                 return;
-            if (box.ServerTakeOne())
-                ServerAdd(box.Product, 1);
+            if (box.ServerTakeOne() && ServerAdd(box.Product, 1))
+                Progression.TaskBoard.Report(Progression.TaskType.StockItems, 1);
         }
 
         [Rpc(SendTo.Server)]

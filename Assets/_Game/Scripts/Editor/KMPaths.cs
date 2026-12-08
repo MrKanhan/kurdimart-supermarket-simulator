@@ -41,12 +41,16 @@ namespace KurdiMart.EditorTools
         public const string NetPrefabs = Prefabs + "/Net";
         public const string NetworkRootPrefab = NetPrefabs + "/NetworkRoot.prefab";
         public const string CustomerPrefab = Prefabs + "/Customers/Customer.prefab";
+        public const string StaffPrefab = Prefabs + "/Customers/Staff.prefab";
+        public const string MessPrefab = StorePrefabs + "/Mess.prefab";
 
         public const string ScriptableObjects = Game + "/ScriptableObjects";
         public const string Products = ScriptableObjects + "/Products";
         public const string ProductCatalogAsset = ScriptableObjects + "/ProductCatalog.asset";
         public const string ProductsTsv = ScriptableObjects + "/Source/products.tsv";
         public const string WorldCatalog = ScriptableObjects + "/WorldCatalog.asset";
+        public const string Progression = ScriptableObjects + "/Progression";
+        public const string ProgressionCatalogAsset = Progression + "/ProgressionCatalog.asset";
 
         // Product labels: drawn by a PowerShell + GDI+ tool (Windows Editor only), cached by hash.
         public const string ProductLabels = Game + "/Art/Products/Labels";

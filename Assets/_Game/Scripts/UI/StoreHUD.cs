@@ -2,12 +2,14 @@ using System.Collections.Generic;
 using KurdiMart.Checkout;
 using KurdiMart.Core;
 using KurdiMart.Customers;
+using KurdiMart.Delivery;
 using KurdiMart.Dialogue;
 using KurdiMart.Economy;
 using KurdiMart.Inventory;
 using KurdiMart.Localization;
 using KurdiMart.Net;
 using KurdiMart.Player;
+using KurdiMart.Progression;
 using KurdiMart.Shelves;
 using KurdiMart.Store;
 using KurdiMart.UI.Store;
@@ -67,11 +69,18 @@ namespace KurdiMart.UI
         (string name, int logo) m_LastBrand;
         SettingsPanel m_Settings;
         PricePanel m_PricePanel;
-        OrderPanel m_OrderPanel;
+        ComputerPanel m_ComputerPanel;
+        TaskPanel m_TaskPanel;
         PaymentPanel m_PaymentPanel;
         DayReportPanel m_ReportPanel;
         NpcChatPanel m_ChatPanel;
         VisualElement m_ChatFeed;
+        VisualElement m_TaskTracker;
+        VisualElement m_TaskTrackerList;
+        Label m_TaskTrackerTitle;
+        Label m_DeliveryTracker;
+        int m_TrackerSignature = int.MinValue;
+        float m_TrackerTimer;
         readonly List<(Label label, float time)> m_FeedLines = new List<(Label, float)>();
         HudPanel[] m_Panels;
         VirtualJoystick m_Joystick;
@@ -114,7 +123,7 @@ namespace KurdiMart.UI
             NetworkPlayer.LocalChanged += BindPlayer;
             StoreState.Notified += ShowToast;
             PlayerInteractor.PriceEditRequested += OpenPricePanel;
-            StoreComputer.Opened += OpenOrderPanel;
+            StoreComputer.Opened += OpenComputerPanel;
             CashRegister.PaymentPanelRequested += OpenPaymentPanel;
             Customer.ChatRequested += OpenChatPanel;
             NpcChatLog.LineAdded += AddFeedLine;
@@ -130,7 +139,7 @@ namespace KurdiMart.UI
             NetworkPlayer.LocalChanged -= BindPlayer;
             StoreState.Notified -= ShowToast;
             PlayerInteractor.PriceEditRequested -= OpenPricePanel;
-            StoreComputer.Opened -= OpenOrderPanel;
+            StoreComputer.Opened -= OpenComputerPanel;
             CashRegister.PaymentPanelRequested -= OpenPaymentPanel;
             Customer.ChatRequested -= OpenChatPanel;
             NpcChatLog.LineAdded -= AddFeedLine;
@@ -200,7 +209,8 @@ namespace KurdiMart.UI
             m_Settings.Hide();
 
             m_PricePanel = new PricePanel(root.Q("priceOverlay"), ApplyFonts);
-            m_OrderPanel = new OrderPanel(root.Q("orderOverlay"), ApplyFonts);
+            m_ComputerPanel = new ComputerPanel(root.Q("orderOverlay"), ApplyFonts);
+            m_TaskPanel = new TaskPanel(root.Q("tasksOverlay"), ApplyFonts);
             m_PaymentPanel = new PaymentPanel(root.Q("paymentOverlay"), ApplyFonts);
             m_ReportPanel = new DayReportPanel(root.Q("reportOverlay"), ApplyFonts);
             m_ReportPanel.MainMenuRequested += GoToMainMenu;
@@ -208,7 +218,12 @@ namespace KurdiMart.UI
             m_ChatPanel = new NpcChatPanel(root.Q("chatOverlay"), ApplyFonts, () => m_Interactor != null ? m_Interactor.transform : null);
             m_ChatFeed = Require<VisualElement>("chatFeed");
             m_FeedLines.Clear();
-            m_Panels = new HudPanel[] { m_PricePanel, m_OrderPanel, m_PaymentPanel, m_ReportPanel, m_ChatPanel };
+            m_TaskTracker = Require<VisualElement>("taskTracker");
+            m_TaskTrackerTitle = Require<Label>("taskTrackerTitle");
+            m_TaskTrackerList = Require<VisualElement>("taskTrackerList");
+            m_DeliveryTracker = Require<Label>("deliveryTracker");
+            m_TrackerSignature = int.MinValue;
+            m_Panels = new HudPanel[] { m_PricePanel, m_ComputerPanel, m_TaskPanel, m_PaymentPanel, m_ReportPanel, m_ChatPanel };
             foreach (var panel in m_Panels)
                 panel.Closed += ApplyGameplayEnabled;
 
@@ -262,6 +277,7 @@ namespace KurdiMart.UI
             buttons.Add(m_RunButton);
 
             Require<Button>("pauseButton").clicked += () => SetPaused(!m_Paused);
+            Require<Button>("tasksButton").clicked += ToggleTasks;
         }
 
         void AddActionButton(VisualElement parent, PlayerAction action, string text, string modifierClass, bool holdToRepeat)
@@ -291,6 +307,7 @@ namespace KurdiMart.UI
             m_Settings?.Refresh();
             m_WorldLabels?.RefreshTexts();
             ShelfSection.RefreshAllPriceTags();
+            m_TrackerSignature = int.MinValue;
             if (m_Panels != null)
             {
                 foreach (var panel in m_Panels)
@@ -334,6 +351,8 @@ namespace KurdiMart.UI
             }
             UpdateToast();
             UpdateFeed();
+            if (TextsReady)
+                UpdateTracker();
         }
 
         void LateUpdate()
@@ -487,6 +506,68 @@ namespace KurdiMart.UI
             }
         }
 
+        // ---------- task tracker: today's tasks and the delivery on the way ----------
+
+        void UpdateTracker()
+        {
+            if (m_TaskTracker == null)
+                return;
+            // The delivery line counts down, so refresh it a few times a second.
+            m_TrackerTimer -= Time.unscaledDeltaTime;
+            var board = TaskBoard.Instance;
+            var deliveries = HomeDeliveryService.Instance;
+            var hasJob = false;
+            DeliveryJob job = default;
+            if (deliveries != null)
+                hasJob = deliveries.TryGetLocalJob(out job);
+
+            var signature = System.HashCode.Combine(board != null ? board.Version : -1, m_LanguageVersion, hasJob, Blocked);
+            var hide = Blocked || (board == null && !hasJob);
+            m_TaskTracker.EnableInClassList(k_Hidden, hide);
+            if (hide)
+            {
+                m_TrackerSignature = signature;
+                return;
+            }
+
+            if (signature != m_TrackerSignature)
+            {
+                m_TrackerSignature = signature;
+                m_TaskTrackerTitle.text = Loc.Get("tasks.tracker_title");
+                m_TaskTrackerList.Clear();
+                if (board != null)
+                {
+                    for (var i = 0; i < board.Count; i++)
+                    {
+                        var state = board.Get(i);
+                        var task = board.Definition(state.Task);
+                        if (task == null || task.Period != TaskPeriod.Daily)
+                            continue;
+                        var line = new Label(state.Done
+                            ? "✓ " + task.Title
+                            : $"{task.Title}  {task.FormatAmount(state.Progress)}/{task.FormatAmount(task.Target)}")
+                        { pickingMode = PickingMode.Ignore };
+                        line.AddToClassList("task-tracker__line");
+                        line.EnableInClassList("task-tracker__line--done", state.Done);
+                        m_TaskTrackerList.Add(line);
+                    }
+                }
+                ApplyFonts(m_TaskTracker);
+                m_TrackerTimer = 0f;
+            }
+
+            m_DeliveryTracker.EnableInClassList(k_Hidden, !hasJob);
+            if (hasJob && m_TrackerTimer <= 0f)
+            {
+                m_TrackerTimer = 0.25f;
+                var house = DeliveryHouse.Find(job.House);
+                var meters = house != null && m_Interactor != null
+                    ? Mathf.RoundToInt(Vector3.Distance(m_Interactor.transform.position, house.transform.position))
+                    : 0;
+                m_DeliveryTracker.text = Loc.Format("delivery.tracker", job.House, meters, ComputerPanel.FormatTime(deliveries.SecondsLeft(job)));
+            }
+        }
+
         // ---------- messages ----------
 
         void ShowToast(string message)
@@ -517,11 +598,11 @@ namespace KurdiMart.UI
             ApplyGameplayEnabled();
         }
 
-        void OpenOrderPanel(StoreComputer computer)
+        void OpenComputerPanel(StoreComputer computer)
         {
-            if (Blocked || m_OrderPanel == null)
+            if (Blocked || m_ComputerPanel == null)
                 return;
-            m_OrderPanel.Open();
+            m_ComputerPanel.Open();
             ApplyGameplayEnabled();
         }
 
@@ -627,6 +708,11 @@ namespace KurdiMart.UI
 
         void OnAction(PlayerAction action)
         {
+            if (action == PlayerAction.Tasks)
+            {
+                ToggleTasks();
+                return;
+            }
             if (action != PlayerAction.Pause)
                 return;
             if (m_Settings != null && m_Settings.IsOpen)
@@ -635,15 +721,32 @@ namespace KurdiMart.UI
                 return;
             }
             // Escape closes an open panel first (the day report stays until the next day starts).
-            if (m_PricePanel.IsOpen || m_OrderPanel.IsOpen || m_PaymentPanel.IsOpen || m_ChatPanel.IsOpen)
+            if (m_PricePanel.IsOpen || m_ComputerPanel.IsOpen || m_TaskPanel.IsOpen || m_PaymentPanel.IsOpen || m_ChatPanel.IsOpen)
             {
                 m_ChatPanel.Close();
                 m_PricePanel.Close();
-                m_OrderPanel.Close();
+                m_ComputerPanel.Close();
+                m_TaskPanel.Close();
                 m_PaymentPanel.Close();
                 return;
             }
             SetPaused(!m_Paused);
+        }
+
+        /// <summary>Tab / the touch "Tasks" button: opens the task board, or closes it when it is open.</summary>
+        void ToggleTasks()
+        {
+            if (m_TaskPanel == null)
+                return;
+            if (m_TaskPanel.IsOpen)
+            {
+                m_TaskPanel.Close();
+                return;
+            }
+            if (Blocked || (m_Settings != null && m_Settings.IsOpen))
+                return;
+            m_TaskPanel.Open();
+            ApplyGameplayEnabled();
         }
 
         void SetPaused(bool paused)

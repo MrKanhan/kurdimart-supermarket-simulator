@@ -661,7 +661,7 @@ namespace KurdiMart.Customers
             {
                 var store = StoreState.Instance;
                 var missing = catalog.Products[m_Random.Next(catalog.Count)];
-                if (missing != null && !m_ShoppingList.Contains(missing) && (store == null || missing.RequiredLevel <= store.Level))
+                if (missing != null && !m_ShoppingList.Contains(missing) && (store == null || store.IsProductUnlocked(missing)))
                     m_ShoppingList.Add(missing);
             }
         }
@@ -885,6 +885,8 @@ namespace KurdiMart.Customers
             var happy = m_Satisfaction >= 0f && m_ChangeMistakes == 0;
             ServerReact(happy ? NpcEvent.GoodService : NpcEvent.MehService, null, 0, priority: NpcDialogueService.Priority.Minor);
             store?.ServerAddReputation(happy ? 0.03f : 0.005f);
+            if (happy)
+                Progression.TaskBoard.Report(Progression.TaskType.HappyCustomers, 1);
         }
 
         /// <summary>Host: the player gave too little change.</summary>

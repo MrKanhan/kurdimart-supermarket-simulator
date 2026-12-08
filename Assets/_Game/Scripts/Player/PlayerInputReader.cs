@@ -14,7 +14,9 @@ namespace KurdiMart.Player
         OpenBox,
         DropBox,
         SetPrice,
-        Pause
+        Pause,
+        /// <summary>Opens or closes the task board (Tab).</summary>
+        Tasks
     }
 
     /// <summary>
@@ -81,6 +83,7 @@ namespace KurdiMart.Player
             AddButton(PlayerAction.DropBox, "<Keyboard>/g", "<Keyboard>/q", "<Gamepad>/buttonEast");
             AddButton(PlayerAction.SetPrice, "<Keyboard>/t", "<Gamepad>/buttonNorth");
             AddButton(PlayerAction.Pause, "<Keyboard>/escape", "<Gamepad>/start");
+            AddButton(PlayerAction.Tasks, "<Keyboard>/tab", "<Gamepad>/select");
         }
 
         void AddButton(PlayerAction action, params string[] bindings)

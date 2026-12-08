@@ -87,7 +87,7 @@ namespace KurdiMart.Player
 
         void OnAction(PlayerAction action)
         {
-            if (!m_Input.GameplayEnabled || action == PlayerAction.Pause)
+            if (!m_Input.GameplayEnabled || action == PlayerAction.Pause || action == PlayerAction.Tasks)
                 return;
 
             Perform(action, true);

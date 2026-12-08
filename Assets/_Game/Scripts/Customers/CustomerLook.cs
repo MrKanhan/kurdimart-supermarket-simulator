@@ -104,6 +104,26 @@ namespace KurdiMart.Customers
             m_LastPosition = transform.position;
         }
 
+        /// <summary>A staff member: the seed's face, hair and headwear, in the store uniform.</summary>
+        public void ApplyUniform(int seed, Color top, Color bottom)
+        {
+            Apply(seed);
+            Tint(m_Top, top);
+            Tint(m_Bottom, bottom);
+            if (m_Sash != null)
+                m_Sash.SetActive(false);
+            // Caps and head wraps do not go with the uniform; a headscarf does.
+            var roll = RollFor(seed);
+            if (m_Headwear != null)
+            {
+                for (var i = 0; i < m_Headwear.Length; i++)
+                {
+                    if (m_Headwear[i] != null)
+                        m_Headwear[i].SetActive(roll.Female && i == k_Scarf);
+                }
+            }
+        }
+
         public void SetEmotion(CustomerEmotion emotion) => m_Emotion = emotion;
 
         void LateUpdate()

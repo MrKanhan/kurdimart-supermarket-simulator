@@ -48,7 +48,7 @@ roast.off	Off	إيقاف	ناچالاک
 roast.mild	Mild	خفيف	سووک
 roast.savage	Savage	قاسٍ	توند
 touch.auto	Auto	تلقائي	خۆکار
-hud.hint_pc	WASD move · Shift run · E use · Left click place · Right click take back · R open box · G put down · T price · Esc menu	WASD للحركة · Shift للركض · E للاستخدام · النقر الأيسر للوضع · النقر الأيمن للاسترجاع · R فتح الصندوق · G وضعه أرضاً · T السعر · Esc القائمة	WASD جووڵە · Shift ڕاکردن · E بەکارهێنان · کلیکی چەپ دانان · کلیکی ڕاست هەڵگرتنەوە · R کردنەوەی سندووق · G دانانەوە · T نرخ · Esc لیست
+hud.hint_pc	WASD move · Shift run · E use · Left click place · Right click take back · R open box · G put down · T price · Tab tasks · Esc menu	WASD للحركة · Shift للركض · E للاستخدام · النقر الأيسر للوضع · النقر الأيمن للاسترجاع · R فتح الصندوق · G وضعه أرضاً · T السعر · Tab المهام · Esc القائمة	WASD جووڵە · Shift ڕاکردن · E بەکارهێنان · کلیکی چەپ دانان · کلیکی ڕاست هەڵگرتنەوە · R کردنەوەی سندووق · G دانانەوە · T نرخ · Tab ئەرکەکان · Esc لیست
 hud.world_info	{0} · Plot {1} · Offline	{0} · القطعة {1} · غير متصل	{0} · زەوی {1} · ئۆفلاین
 key.lmb	L-click	نقر أيسر	کلیکی چەپ
 key.rmb	R-click	نقر أيمن	کلیکی ڕاست
@@ -370,3 +370,102 @@ chat.mic_failed	Voice chat failed. Please type instead.	فشلت الدردشة 
 chat.mic_offline	Voice chat on this phone needs the internet.	الدردشة الصوتية على هذا الهاتف تحتاج إلى الإنترنت.	چاتی دەنگی لەم مۆبایلەدا پێویستی بە ئینتەرنێتە.
 chat.mic_download_failed	Download failed. Check your internet and tap the mic to try again.	فشل التنزيل. تحقق من الإنترنت واضغط الميكروفون للمحاولة مرة أخرى.	داگرتن سەرکەوتوو نەبوو. ئینتەرنێتەکەت بپشکنە و کرتە لە مایکەکە بکە بۆ دووبارە هەوڵدان.
 chat.mic_unavailable	Voice chat is not available on this device.	الدردشة الصوتية غير متاحة على هذا الجهاز.	چاتی دەنگی لەم ئامێرەدا بەردەست نییە.
+btn.tasks	Tasks	المهام	ئەرکەکان
+computer.title	Store computer	حاسوب المتجر	کۆمپیوتەری فرۆشگا
+computer.tab_stock	Order stock	طلب البضاعة	داواکردنی کاڵا
+computer.tab_licenses	Licenses	التراخيص	مۆڵەتەکان
+computer.tab_upgrades	Upgrades	التوسعة	فراوانکردن
+computer.tab_staff	Staff	الموظفون	کارمەندان
+computer.tab_deliveries	Home delivery	التوصيل للمنازل	گەیاندن بۆ ماڵان
+license.details	Order and sell {0} products of this kind.	اطلب وبِع {0} منتجاً من هذا النوع.	{0} کاڵای ئەم جۆرە داوا بکە و بیفرۆشە.
+shop.starter	Included	مشمول	لەگەڵدایە
+shop.owned	Owned ✓	مملوك ✓	هی خۆتە ✓
+shop.needs_level	Level {0} needed	يلزم المستوى {0}	ئاستی {0} پێویستە
+shop.buy	Buy	شراء	بیکڕە
+shop.built	Built ✓	تم البناء ✓	دروستکرا ✓
+shop.needs_first	Buy {0} first	اشترِ {0} أولاً	سەرەتا {0} بکڕە
+upgrade.aisle_b	Second aisle	الممر الثاني	ڕاڕەوی دووەم
+upgrade.aisle_b.desc	Four more shelf units in the middle of the store.	أربع وحدات رفوف إضافية في وسط المتجر.	چوار ڕەفەی زیاتر لە ناوەڕاستی فرۆشگاکە.
+upgrade.fridges	Glass-door fridges	ثلاجات بأبواب زجاجية	سەلاجەی دەرگا شووشە
+upgrade.fridges.desc	Two fridges on the left wall for dairy and cold drinks.	ثلاجتان على الجدار الأيسر للألبان والمشروبات الباردة.	دوو سەلاجە لەسەر دیواری چەپ بۆ شیرەمەنی و خواردنەوەی سارد.
+upgrade.freezers	Chest freezers	مجمدات أفقية	فریزەری سندووقی
+upgrade.freezers.desc	Two chest freezers on the right wall for frozen food.	مجمدتان على الجدار الأيمن للأطعمة المجمدة.	دوو فریزەر لەسەر دیواری ڕاست بۆ خۆراکی بەستوو.
+upgrade.home_delivery	Home delivery service	خدمة التوصيل للمنازل	خزمەتگوزاری گەیاندن بۆ ماڵان
+upgrade.home_delivery.desc	Neighbors order by phone. Carry the parcel to their mailbox for a fee and tips.	يطلب الجيران بالهاتف. أوصل الطرد إلى صندوق بريدهم مقابل أجرة وبقشيش.	دراوسێکان بە تەلەفۆن داوا دەکەن. بەستەکە ببە بۆ سندووقی پۆستەیان بە کرێ و بەخشیش.
+upgrade.back_hall	Back hall	القاعة الخلفية	هۆڵی دواوە
+upgrade.back_hall.desc	Opens the back wall into a new 16 × 5 m sales hall.	يفتح الجدار الخلفي على قاعة بيع جديدة بمساحة 16 × 5 م.	دیواری دواوە دەکاتەوە بۆ هۆڵێکی نوێی فرۆشتن بە 16 × 5 م.
+upgrade.hall_shelves	Back hall shelves	رفوف القاعة الخلفية	ڕەفەکانی هۆڵی دواوە
+upgrade.hall_shelves.desc	Seven shelf units in the back hall.	سبع وحدات رفوف في القاعة الخلفية.	حەوت ڕەفە لە هۆڵی دواوە.
+upgrade.hall_coolers	Back hall coolers	مبردات القاعة الخلفية	ساردکەرەوەکانی هۆڵی دواوە
+upgrade.hall_coolers.desc	Two more fridges and two more freezers in the back hall.	ثلاجتان ومجمدتان إضافيتان في القاعة الخلفية.	دوو سەلاجە و دوو فریزەری زیاتر لە هۆڵی دواوە.
+staff.cashier	Cashier	أمين الصندوق	کاشێر
+staff.cashier.desc	Scans the items and takes the payment at the register.	يمسح المنتجات ويستلم الدفع عند الصندوق.	کاڵاکان سکان دەکات و پارە وەردەگرێت لە سندووقەکە.
+staff.restocker	Restocker	عامل الرفوف	ڕەفە پڕکەرەوە
+staff.restocker.desc	Carries stock from the delivery boxes to the shelves.	ينقل البضاعة من صناديق التوصيل إلى الرفوف.	کاڵا لە سندووقەکانی گەیاندن دەباتە سەر ڕەفەکان.
+staff.cleaner	Cleaner	عامل النظافة	پاککەرەوە
+staff.cleaner.desc	Mops spills and picks up trash.	ينظف الانسكابات ويلتقط القمامة.	ڕژاوەکان پاک دەکاتەوە و خاشاک کۆدەکاتەوە.
+staff.wage	Wage: {0} per day	الأجر: {0} يومياً	کرێ: {0} لە ڕۆژێکدا
+staff.working	Working	يعمل	کار دەکات
+staff.hire	Hire	توظيف	دامەزراندن
+staff.dismiss	Dismiss	إنهاء العمل	دەرکردن
+staff.total_wages	Wages: {0} per day	الأجور: {0} يومياً	کرێکان: {0} لە ڕۆژێکدا
+task.servecustomers	Serve {0} customers	اخدم {0} زبوناً	خزمەتی {0} کڕیار بکە
+task.sellitems	Sell {0} items	بِع {0} منتجاً	{0} کاڵا بفرۆشە
+task.earnrevenue	Take in {0}	حقّق مبيعات بقيمة {0}	{0} داهات بەدەستبهێنە
+task.stockitems	Put {0} items on the shelves	ضع {0} منتجاً على الرفوف	{0} کاڵا لەسەر ڕەفەکان دابنێ
+task.receiveboxes	Receive {0} delivery boxes	استلم {0} صناديق توصيل	{0} سندووقی گەیاندن وەربگرە
+task.cleanmesses	Clean {0} messes	نظّف {0} أوساخ	{0} پیسی پاک بکەرەوە
+task.homedeliveries	Deliver {0} home orders	وصّل {0} طلبات منزلية	{0} داواکاری بگەیەنە ماڵان
+task.happycustomers	Make {0} customers happy	أسعِد {0} زبائن	{0} کڕیار دڵخۆش بکە
+task.finishdays	Finish {0} store days	أكمل {0} أيام عمل	{0} ڕۆژی کار تەواو بکە
+task.profitday	Make {0} profit in one day	حقّق ربحاً بقيمة {0} في يوم واحد	لە یەک ڕۆژدا {0} قازانج بکە
+task.reward	Reward: {0} + {1} XP	المكافأة: {0} + {1} XP	خەڵات: {0} + {1} XP
+task.reward_xp	Reward: {0} XP	المكافأة: {0} XP	خەڵات: {0} XP
+tasks.title	Tasks	المهام	ئەرکەکان
+tasks.tab_daily	Today	اليوم	ئەمڕۆ
+tasks.tab_weekly	This week	هذا الأسبوع	ئەم هەفتەیە
+tasks.tab_log	Log	السجل	تۆمار
+tasks.week	Week {0}	الأسبوع {0}	هەفتەی {0}
+tasks.day	Day {0}	اليوم {0}	ڕۆژی {0}
+tasks.done	Done ✓	تمّت ✓	تەواو ✓
+tasks.done_on_day	Finished on day {0}	أُنجزت في اليوم {0}	لە ڕۆژی {0} تەواو کرا
+tasks.none	No tasks right now. New tasks come with the next day.	لا توجد مهام الآن. تأتي مهام جديدة مع اليوم التالي.	ئێستا هیچ ئەرکێک نییە. ڕۆژی داهاتوو ئەرکی نوێ دێت.
+tasks.log_empty	No finished tasks yet.	لا توجد مهام منجزة بعد.	هێشتا هیچ ئەرکێک تەواو نەکراوە.
+tasks.footer	Rewards are paid as soon as a task is done.	تُدفع المكافآت فور إنجاز المهمة.	خەڵات یەکسەر دوای تەواوکردنی ئەرک دەدرێت.
+tasks.tracker_title	Today's tasks (Tab)	مهام اليوم (Tab)	ئەرکەکانی ئەمڕۆ (Tab)
+delivery.marker	House {0} · {1} m	المنزل {0} · {1} م	ماڵی {0} · {1} م
+delivery.tracker	Parcel for house {0} · {1} m · {2} left	طرد للمنزل {0} · {1} م · متبقٍ {2}	بەستە بۆ ماڵی {0} · {1} م · {2} ماوە
+delivery.locked_title	Home delivery is closed	التوصيل للمنازل مغلق	گەیاندن بۆ ماڵان داخراوە
+delivery.locked	Buy "{0}" on the Upgrades page to take orders from the neighborhood.	اشترِ «{0}» من صفحة التوسعة لتستقبل طلبات الحي.	«{0}» لە پەڕەی فراوانکردن بکڕە بۆ وەرگرتنی داواکاری گەڕەک.
+delivery.order_title	{0} × {1} for house {2}	{0} × {1} للمنزل {2}	{0} × {1} بۆ ماڵی {2}
+delivery.order_details	Pays {0} · {1} m away	الأجر {0} · على بعد {1} م	{0} دەدات · {1} م دوورە
+delivery.yours	Your delivery · {0} left	توصيلتك · متبقٍ {0}	گەیاندنی تۆ · {0} ماوە
+delivery.on_the_way	On the way · {0} left	في الطريق · متبقٍ {0}	لە ڕێگادایە · {0} ماوە
+delivery.expires	Expires in {0}	تنتهي خلال {0}	لە {0}دا بەسەردەچێت
+delivery.accept	Accept	قبول	وەرگرتن
+delivery.none_title	No orders yet	لا طلبات بعد	هێشتا داواکاری نییە
+delivery.none	Neighbors call while the store is open. Keep the shelves stocked.	يتصل الجيران أثناء فتح المتجر. أبقِ الرفوف ممتلئة.	دراوسێکان کاتێک فرۆشگا کراوەیە پەیوەندی دەکەن. ڕەفەکان پڕ ڕابگرە.
+msg.delivery_accepted	Parcel packed. Take it to house {0} and follow the marker.	تم تجهيز الطرد. خذه إلى المنزل {0} واتبع العلامة.	بەستەکە ئامادەیە. بیبە بۆ ماڵی {0} و دوای نیشانەکە بکەوە.
+msg.delivery_done	Delivered! You earned {0}.	تم التوصيل! ربحت {0}.	گەیەندرا! {0} قازانجت کرد.
+msg.delivery_done_fast	Fast delivery! You earned {0} with the tip.	توصيل سريع! ربحت {0} مع البقشيش.	گەیاندنی خێرا! {0} لەگەڵ بەخشیش قازانجت کرد.
+msg.delivery_late	Too late! House {0} cancelled the order.	متأخر جداً! المنزل {0} ألغى الطلب.	زۆر درەنگ! ماڵی {0} داواکارییەکەی هەڵوەشاندەوە.
+msg.delivery_new_order	New home delivery order. Check the computer.	طلب توصيل منزلي جديد. راجع الحاسوب.	داواکاری گەیاندنی نوێ. سەیری کۆمپیوتەرەکە بکە.
+msg.delivery_no_stock	Not enough of that product on the shelves.	لا يوجد ما يكفي من هذا المنتج على الرفوف.	ئەو کاڵایە بە پێویست لەسەر ڕەفەکان نییە.
+msg.delivery_one_at_a_time	Finish your current delivery first.	أنهِ توصيلتك الحالية أولاً.	سەرەتا گەیاندنەکەی ئێستات تەواو بکە.
+msg.license_bought	License bought: {0}	تم شراء الترخيص: {0}	مۆڵەت کڕدرا: {0}
+msg.upgrade_bought	Built: {0}	تم البناء: {0}	دروستکرا: {0}
+msg.staff_hired	Hired: {0}	تم التوظيف: {0}	دامەزرا: {0}
+msg.staff_fired	Dismissed: {0}	تم إنهاء عمل: {0}	دەرکرا: {0}
+msg.need_level_short	Level {0} needed.	يلزم المستوى {0}.	ئاستی {0} پێویستە.
+msg.needs_upgrade	Buy {0} first.	اشترِ {0} أولاً.	سەرەتا {0} بکڕە.
+msg.need_license	You need the {0} license. Buy it on the computer.	تحتاج إلى ترخيص {0}. اشترِه من الحاسوب.	پێویستت بە مۆڵەتی {0} هەیە. لە کۆمپیوتەرەکە بیکڕە.
+msg.messes_left	{0} messes were left at closing. Customers noticed.	بقيت {0} أوساخ عند الإغلاق. لاحظها الزبائن.	{0} پیسی لە کاتی داخستندا مابوو. کڕیاران بینییان.
+msg.task_done	Task done: {0} · {1}	مهمة منجزة: {0} · {1}	ئەرک تەواو بوو: {0} · {1}
+order.needs_license	Needs the {0} license	يحتاج إلى ترخيص {0}	مۆڵەتی {0} پێویستە
+prompt.clean_spill	Clean the spill	نظّف الانسكاب	ڕژاوەکە پاک بکەرەوە
+prompt.pick_trash	Pick up the trash	التقط القمامة	خاشاکەکە هەڵبگرە
+prompt.deliver_parcel	Deliver the parcel	سلّم الطرد	بەستەکە ڕادەست بکە
+report.deliveries	Home deliveries	التوصيل للمنازل	گەیاندن بۆ ماڵان
+report.rewards	Task rewards	مكافآت المهام	خەڵاتی ئەرکەکان
+report.wages	Staff wages	أجور الموظفين	کرێی کارمەندان
+report.investments	Licenses and upgrades	التراخيص والتوسعة	مۆڵەت و فراوانکردن

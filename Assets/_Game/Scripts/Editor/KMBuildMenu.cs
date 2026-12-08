@@ -20,7 +20,8 @@ namespace KurdiMart.EditorTools
                 "This creates or updates:\n\n" +
                 "• Localization (English, Arabic, Kurdish Sorani) and all UI strings\n" +
                 "• 214 products with printed labels, delivery boxes\n" +
-                "• Shelves, fridges, freezers, checkout and the store\n" +
+                "• Shelves, fridges, freezers, checkout, the store and its back hall\n" +
+                "• Licenses, upgrades, staff jobs and the task pool\n" +
                 "• The player, customers, network setup, UI panel settings and the world list\n" +
                 "• The City and MainMenu scenes (they are REPLACED: manual edits to them are lost)\n\n" +
                 "Continue?";
@@ -55,6 +56,9 @@ namespace KurdiMart.EditorTools
                 var catalog = KMProductBuilder.Build();
 
                 // UI assets first: the store's front sign is a world-space UI panel.
+                Progress("Licenses, upgrades, staff and tasks", 0.32f);
+                KMProgressionBuilder.Build();
+
                 Progress("UI assets", 0.33f);
                 var ui = KMSceneBuilder.BuildUIAssets();
 
@@ -66,9 +70,11 @@ namespace KurdiMart.EditorTools
                 var player = KMSceneBuilder.BuildPlayer();
                 var customer = KMSceneBuilder.BuildCustomer();
                 KMNpcBuilder.AssignToPrefab(KMNpcBuilder.Build());
+                var staff = KMSceneBuilder.BuildStaff();
+                var mess = KMSceneBuilder.BuildMess();
 
                 Progress("Network prefabs", 0.5f);
-                var networked = new List<GameObject> { player, customer };
+                var networked = new List<GameObject> { player, customer, staff, mess };
                 foreach (var product in catalog.Products)
                 {
                     if (product != null && product.BoxPrefab != null)

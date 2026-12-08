@@ -591,3 +591,118 @@
 .store-panel .order-footer {
     flex-shrink: 0;
 }
+/* ---------- computer pages (stock, licenses, upgrades, staff, deliveries) ---------- */
+
+.computer-tabs {
+    flex-direction: row;
+    flex-wrap: wrap;
+    flex-shrink: 0;
+    margin-top: 2px;
+    padding-bottom: 8px;
+    border-bottom-width: 2px;
+    border-color: #DCE4DC;
+}
+
+.km-root .store-panel .computer-tab {
+    min-height: 52px;
+    margin: 0 10px 0 0;
+    padding: 0 22px;
+    font-size: 22px;
+    border-radius: 12px;
+    background-color: #E6ECE6;
+    color: var(--km-ink);
+}
+
+.km-root .store-panel .computer-tab--active {
+    background-color: var(--km-yellow);
+    color: var(--km-ink);
+}
+
+.store-panel .shop-row {
+    min-height: 76px;
+    padding: 10px 14px;
+}
+
+.store-panel .shop-row__status {
+    font-size: 20px;
+    color: #66756B;
+    margin: 0 14px;
+    white-space: nowrap;
+    -unity-text-align: middle-right;
+}
+
+.km-root .store-panel .shop-row__action {
+    min-width: 170px;
+    min-height: 54px;
+    margin: 0;
+    font-size: 22px;
+}
+
+.store-panel .shop-row--owned {
+    border-color: #9FD8B0;
+    background-color: #EFFAF2;
+}
+
+.store-panel .shop-row--owned .shop-row__status {
+    color: var(--km-green);
+}
+
+/* ---------- task board ---------- */
+
+.store-panel.task-panel {
+    width: 1000px;
+    height: 760px;
+}
+
+.store-panel .task-row {
+    padding: 12px 16px;
+    margin-bottom: 8px;
+    border-width: 1px;
+    border-radius: 12px;
+    border-color: #DCE4DC;
+    background-color: #FFFFFF;
+}
+
+.store-panel .task-row--done {
+    border-color: #9FD8B0;
+    background-color: #EFFAF2;
+}
+
+.task-row__top {
+    flex-direction: row;
+    justify-content: space-between;
+    align-items: center;
+}
+
+.store-panel .task-row__title {
+    flex-shrink: 1;
+    font-size: 24px;
+    color: var(--km-ink);
+    white-space: normal;
+}
+
+.store-panel .task-row__status {
+    margin-left: 16px;
+    font-size: 22px;
+    color: var(--km-green-dark);
+    white-space: nowrap;
+}
+
+.task-bar {
+    height: 12px;
+    margin: 8px 0 6px 0;
+    border-radius: 6px;
+    background-color: #E6ECE6;
+    overflow: hidden;
+}
+
+.task-bar__fill {
+    height: 100%;
+    border-radius: 6px;
+    background-color: #22B35A;
+}
+
+.store-panel .task-row__reward {
+    font-size: 18px;
+    color: #9A6B00;
+}
