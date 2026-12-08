@@ -22,7 +22,8 @@ Every third-party asset in the game is listed here with its license. Add a row w
 
 | Service | Use | Terms |
 |---|---|---|
-| OpenRouter (free models only, e.g. Google Gemma, NVIDIA Nemotron) | NPC chat replies through the KurdiMartAI Cloud Code module | Each model's own license and OpenRouter's terms; the API key is kept only in Unity Secret Manager |
+| TokenRouter (free model DeepSeek V4.1 Flash 1017 Free) | NPC chat replies through the KurdiMartAI Cloud Code module (main provider) | DeepSeek's model license and TokenRouter's terms; the API key is kept only in Unity Secret Manager |
+| OpenRouter (free models only, e.g. NVIDIA Nemotron, Google Gemma) | Optional backup for NPC chat replies, used only when its key is set | Each model's own license and OpenRouter's terms; the API key is kept only in Unity Secret Manager |
 | Unity Gaming Services (Authentication, Cloud Code, Secret Manager) | Sign-in and the AI proxy | Unity Gaming Services terms |
 
 ## Voice

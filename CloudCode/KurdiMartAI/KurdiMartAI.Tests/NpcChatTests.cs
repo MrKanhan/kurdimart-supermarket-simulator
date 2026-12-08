@@ -169,6 +169,38 @@ public class ModelRouterTests
     }
 }
 
+public class ProviderTests
+{
+    [Test]
+    public async Task TokenRouterFreeDeepSeekComesFirstAndOnlyFreeIdsAreUsed()
+    {
+        var candidates = await ModelRouter.CandidatesAsync("tr-key", null, null, null, CancellationToken.None);
+        Assert.That(candidates.Select(c => c.Id), Is.EqualTo(new[] { "tokenrouter:deepseek/deepseek-v4.1-flash-1017-free" }));
+        Assert.That(candidates[0].ApiKey, Is.EqualTo("tr-key"));
+
+        var pinned = await ModelRouter.CandidatesAsync("tr-key",
+            new[] { "deepseek/deepseek-v4-pro", "deepseek/deepseek-v4.1-flash-1017-free", "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free" },
+            null, null, CancellationToken.None);
+        Assert.That(pinned.Select(c => c.Model), Is.EqualTo(new[] { "deepseek/deepseek-v4.1-flash-1017-free", "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free" }),
+            "paid models (no 'free' in the id) are never used");
+    }
+
+    [Test]
+    public async Task NoKeysMeansNoCandidates()
+    {
+        var candidates = await ModelRouter.CandidatesAsync(null, null, "", null, CancellationToken.None);
+        Assert.That(candidates, Is.Empty);
+    }
+
+    [Test]
+    public void TokenRouterTurnsThinkingOff()
+    {
+        var extra = AiProvider.TokenRouter.ExtraBody();
+        Assert.That(extra["thinking"]?["type"]?.ToString(), Is.EqualTo("disabled"));
+        Assert.That(extra["chat_template_kwargs"]?["thinking"]?.Value<bool>(), Is.False);
+    }
+}
+
 public class GuardTests
 {
     [Test]

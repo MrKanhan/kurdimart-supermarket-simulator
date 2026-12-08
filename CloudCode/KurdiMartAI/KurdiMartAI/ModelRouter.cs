@@ -7,23 +7,75 @@ using Newtonsoft.Json.Linq;
 
 namespace KurdiMartAI;
 
+/// <summary>An OpenAI-compatible chat API that the server can send NPC prompts to.</summary>
+public sealed class AiProvider
+{
+    public string Name { get; init; } = "";
+    public string ChatEndpoint { get; init; } = "";
+    public string KeySecret { get; init; } = "";
+    public string ModelsSecret { get; init; } = "";
+    /// <summary>Extra request fields, e.g. to turn the model's thinking off.</summary>
+    public Func<JObject> ExtraBody { get; init; } = () => new JObject();
+
+    /// <summary>
+    /// Main provider (owner's choice, 2026-12-08): TokenRouter with DeepSeek V4.1 Flash 1017 Free.
+    /// Its model list has no prices, so only ids that end in "free" are ever used.
+    /// </summary>
+    public static readonly AiProvider TokenRouter = new()
+    {
+        Name = "tokenrouter",
+        ChatEndpoint = "https://api.tokenrouter.com/v1/chat/completions",
+        KeySecret = "TOKENROUTER_API_KEY",
+        ModelsSecret = "TOKENROUTER_MODELS",
+        // DeepSeek V4.1 on vLLM: both switches are needed, or it sometimes still "thinks" and
+        // runs out of tokens (seen with Sorani prompts).
+        ExtraBody = () => new JObject
+        {
+            ["thinking"] = new JObject { ["type"] = "disabled" },
+            ["chat_template_kwargs"] = new JObject { ["thinking"] = false, ["enable_thinking"] = false }
+        }
+    };
+
+    /// <summary>Backup provider, used only when its key is set: OpenRouter's zero-price models.</summary>
+    public static readonly AiProvider OpenRouter = new()
+    {
+        Name = "openrouter",
+        ChatEndpoint = "https://openrouter.ai/api/v1/chat/completions",
+        KeySecret = "OPENROUTER_API_KEY",
+        ModelsSecret = "OPENROUTER_MODELS",
+        ExtraBody = () => new JObject { ["reasoning"] = new JObject { ["enabled"] = false, ["exclude"] = true } }
+    };
+
+    public static readonly AiProvider[] All = { TokenRouter, OpenRouter };
+
+    /// <summary>TokenRouter models used when the TOKENROUTER_MODELS secret is not set.</summary>
+    public static readonly string[] TokenRouterDefaultModels = { "deepseek/deepseek-v4.1-flash-1017-free" };
+
+    /// <summary>Free on TokenRouter: the id says so ("-free" or ":free").</summary>
+    public static bool IsTokenRouterFree(string id) =>
+        id.EndsWith("-free", StringComparison.OrdinalIgnoreCase) || id.EndsWith(":free", StringComparison.OrdinalIgnoreCase);
+}
+
+/// <summary>One model at one provider, with the key to use.</summary>
+public sealed record AiCandidate(AiProvider Provider, string Model, string ApiKey)
+{
+    public string Id => Provider.Name + ":" + Model;
+}
+
 /// <summary>
-/// Talks to OpenRouter. Uses only free models (zero price), tries them in priority order and moves
-/// to the next one on errors, rate limits (HTTP 429) or invalid JSON. A model that failed with a
-/// rate limit or server error rests for a minute.
+/// Sends the NPC prompt to the candidates in order (TokenRouter's free DeepSeek first, then
+/// OpenRouter's free models when that key is set) and moves to the next one on errors, rate
+/// limits (HTTP 429), timeouts or invalid JSON. A model that failed with a rate limit, server
+/// error or timeout rests for 30 seconds. Only free models are ever used.
 /// </summary>
 public sealed class ModelRouter
 {
-    public const string Endpoint = "https://openrouter.ai/api/v1/chat/completions";
     public const string ModelsEndpoint = "https://openrouter.ai/api/v1/models";
 
     /// <summary>
-    /// Models to try first when they are free (checked against the live list, so stale names are
-    /// skipped). Empty by default: the owner wants the LARGEST free model, so every free model is
-    /// ranked by its parameter count (see Order). The OPENROUTER_MODELS secret (comma-separated
-    /// ids) can pin a different order without a redeploy.
-    /// On 2026-12-08 this ranks nvidia/nemotron-3-ultra-550b-a55b:free first, then gemma-4-31b,
-    /// nemotron-3-nano-omni-30b, gemma-4-26b and the rest.
+    /// OpenRouter models to try first when they are free (checked against the live list, so stale
+    /// names are skipped); the other free models follow, largest first. The OPENROUTER_MODELS
+    /// secret (comma-separated ids) can pin a different order without a redeploy.
     /// </summary>
     public static readonly string[] DefaultPriority = { "nvidia/nemotron-3-ultra-550b-a55b:free" };
 
@@ -35,13 +87,16 @@ public sealed class ModelRouter
 
     public const int MaxAttempts = 3;
     public const int MaxTokens = 400;
-    // Cloud Code kills a module call after 15 s: the first (largest) model gets up to 9 s and the
-    // fallbacks share what is left of a 13 s budget.
-    static readonly TimeSpan s_FirstAttemptTimeout = TimeSpan.FromSeconds(9);
+    // Cloud Code kills a module call after 15 s: the first model gets up to 10 s (DeepSeek free
+    // usually answers in 2-9 s) and the fallbacks share what is left of a 13 s budget.
+    static readonly TimeSpan s_FirstAttemptTimeout = TimeSpan.FromSeconds(10);
     static readonly TimeSpan s_MinAttemptTime = TimeSpan.FromSeconds(2.5);
     static readonly TimeSpan s_TotalBudget = TimeSpan.FromSeconds(13);
     static readonly TimeSpan s_ModelListTtl = TimeSpan.FromMinutes(30);
-    static readonly TimeSpan s_Cooldown = TimeSpan.FromSeconds(60);
+    static readonly TimeSpan s_Cooldown = TimeSpan.FromSeconds(30);
+    static readonly TimeSpan s_QuickFailure = TimeSpan.FromSeconds(2);
+    static readonly TimeSpan s_RetryDelay = TimeSpan.FromSeconds(1);
+    static readonly TimeSpan s_RetryBudget = TimeSpan.FromSeconds(5);
 
     static readonly HttpClient s_Http = new() { Timeout = TimeSpan.FromSeconds(15) };
     static readonly SemaphoreSlim s_ListLock = new(1, 1);
@@ -162,15 +217,41 @@ public sealed class ModelRouter
         return s_FamilyRank.Length;
     }
 
-    readonly string m_ApiKey;
-
-    public ModelRouter(string apiKey) => m_ApiKey = apiKey;
-
-    /// <summary>Asks the models in order until one gives a valid reply.</summary>
-    public async Task<ChatResponse> CompleteAsync(ChatRequest request, IReadOnlyList<string> priority, CancellationToken ct)
+    /// <summary>
+    /// Every model the server may use, in order: TokenRouter's free models (default: DeepSeek V4.1
+    /// Flash 1017 Free), then OpenRouter's free models, largest first. A provider without a key is
+    /// left out.
+    /// </summary>
+    public static async Task<List<AiCandidate>> CandidatesAsync(
+        string? tokenRouterKey, IReadOnlyList<string>? tokenRouterModels,
+        string? openRouterKey, IReadOnlyList<string>? openRouterPriority, CancellationToken ct)
     {
-        var free = await GetFreeModelsAsync(ct);
-        if (free.Count == 0)
+        var result = new List<AiCandidate>();
+        if (!string.IsNullOrEmpty(tokenRouterKey))
+        {
+            foreach (var model in (tokenRouterModels ?? AiProvider.TokenRouterDefaultModels).Where(AiProvider.IsTokenRouterFree).Distinct())
+                result.Add(new AiCandidate(AiProvider.TokenRouter, model, tokenRouterKey));
+        }
+        if (!string.IsNullOrEmpty(openRouterKey))
+        {
+            try
+            {
+                var free = await GetFreeModelsAsync(ct);
+                foreach (var model in Order(free, openRouterPriority ?? DefaultPriority))
+                    result.Add(new AiCandidate(AiProvider.OpenRouter, model, openRouterKey));
+            }
+            catch (Exception) when (!ct.IsCancellationRequested)
+            {
+                // The OpenRouter list is only the backup: go on without it.
+            }
+        }
+        return result;
+    }
+
+    /// <summary>Asks the candidates in order until one gives a valid reply.</summary>
+    public async Task<ChatResponse> CompleteAsync(ChatRequest request, IReadOnlyList<AiCandidate> candidates, CancellationToken ct)
+    {
+        if (candidates.Count == 0)
             return ChatResponse.Fail("no_free_models");
 
         var system = PromptBuilder.BuildSystem(request);
@@ -178,29 +259,54 @@ public sealed class ModelRouter
         var started = DateTime.UtcNow;
         var attempts = 0;
         var lastError = "all_models_failed";
+        var deadProviders = new HashSet<string>();
+        var retried = new HashSet<string>();
 
-        foreach (var model in Order(free, priority))
+        // Models that failed recently rest, but when every model rests they are tried anyway:
+        // with one free model a single overload must not turn the AI off for everyone.
+        var now = DateTime.UtcNow;
+        var order = candidates.Where(c => !(s_Resting.TryGetValue(c.Id, out var until) && until > now)).ToList();
+        if (order.Count == 0)
+            order = candidates.ToList();
+
+        for (var i = 0; i < order.Count; i++)
         {
+            var candidate = order[i];
             var left = s_TotalBudget - (DateTime.UtcNow - started);
             if (attempts >= MaxAttempts || left < s_MinAttemptTime)
                 break;
-            if (s_Resting.TryGetValue(model, out var until) && until > DateTime.UtcNow)
+            if (deadProviders.Contains(candidate.Provider.Name))
                 continue;
             attempts++;
 
             using var attemptCts = CancellationTokenSource.CreateLinkedTokenSource(ct);
             attemptCts.CancelAfter(attempts == 1 && left > s_FirstAttemptTimeout ? s_FirstAttemptTimeout : left);
+            var attemptStarted = DateTime.UtcNow;
             try
             {
-                var (status, content) = await SendAsync(model, system, user, attemptCts.Token);
+                var (status, content) = await SendAsync(candidate, system, user, attemptCts.Token);
                 if (status == HttpStatusCode.TooManyRequests || (int)status >= 500)
                 {
-                    s_Resting[model] = DateTime.UtcNow + s_Cooldown;
                     lastError = status == HttpStatusCode.TooManyRequests ? "rate_limited" : "model_error";
+                    // A quick "overloaded" answer (TokenRouter's free tier sends these now and
+                    // then) usually clears up at once: try the same model once more.
+                    var quick = DateTime.UtcNow - attemptStarted < s_QuickFailure;
+                    if (quick && retried.Add(candidate.Id) && s_TotalBudget - (DateTime.UtcNow - started) > s_RetryBudget)
+                    {
+                        await Task.Delay(s_RetryDelay, ct);
+                        i--;
+                        continue;
+                    }
+                    s_Resting[candidate.Id] = DateTime.UtcNow + s_Cooldown;
                     continue;
                 }
-                if (status == HttpStatusCode.Unauthorized || status == HttpStatusCode.PaymentRequired)
-                    return ChatResponse.Fail(status == HttpStatusCode.Unauthorized ? "bad_key" : "no_credit");
+                if (status == HttpStatusCode.Unauthorized || status == HttpStatusCode.PaymentRequired || status == HttpStatusCode.Forbidden)
+                {
+                    // Wrong key or no quota at this provider: skip its other models, try the next provider.
+                    deadProviders.Add(candidate.Provider.Name);
+                    lastError = status == HttpStatusCode.Unauthorized ? "bad_key" : "no_credit";
+                    continue;
+                }
                 if (status != HttpStatusCode.OK)
                 {
                     lastError = "model_error";
@@ -215,12 +321,12 @@ public sealed class ModelRouter
                 }
                 if (request.ProfanityFilter)
                     reply.Reply = ReplyParser.MaskProfanity(reply.Reply);
-                reply.Model = model;
+                reply.Model = candidate.Id;
                 return reply;
             }
             catch (OperationCanceledException) when (!ct.IsCancellationRequested)
             {
-                s_Resting[model] = DateTime.UtcNow + s_Cooldown;
+                s_Resting[candidate.Id] = DateTime.UtcNow + s_Cooldown;
                 lastError = "timeout";
             }
             catch (HttpRequestException)
@@ -231,10 +337,10 @@ public sealed class ModelRouter
         return ChatResponse.Fail(lastError);
     }
 
-    async Task<(HttpStatusCode status, string? content)> SendAsync(string model, string system, string user, CancellationToken ct)
+    static async Task<(HttpStatusCode status, string? content)> SendAsync(AiCandidate candidate, string system, string user, CancellationToken ct)
     {
         // Some models (Gemma on several providers) reject a system message: send it inside the user turn.
-        var merge = model.Contains("gemma", StringComparison.OrdinalIgnoreCase);
+        var merge = candidate.Model.Contains("gemma", StringComparison.OrdinalIgnoreCase);
         var messages = merge
             ? new JArray(new JObject { ["role"] = "user", ["content"] = system + "\n\n" + user })
             : new JArray(
@@ -243,18 +349,21 @@ public sealed class ModelRouter
 
         var body = new JObject
         {
-            ["model"] = model,
+            ["model"] = candidate.Model,
             ["messages"] = messages,
             ["max_tokens"] = MaxTokens,
-            ["temperature"] = 0.9,
-            // NPC lines need speed, not long thinking: turn reasoning off where the model allows it.
-            ["reasoning"] = new JObject { ["enabled"] = false, ["exclude"] = true }
+            ["temperature"] = 0.9
         };
+        // NPC lines need speed, not long thinking: each provider has its own switch for that.
+        body.Merge(candidate.Provider.ExtraBody());
 
-        using var message = new HttpRequestMessage(HttpMethod.Post, Endpoint);
-        message.Headers.TryAddWithoutValidation("Authorization", "Bearer " + m_ApiKey);
-        message.Headers.TryAddWithoutValidation("HTTP-Referer", "https://kurdimart.game");
-        message.Headers.TryAddWithoutValidation("X-Title", "KurdiMart Supermarket Simulator");
+        using var message = new HttpRequestMessage(HttpMethod.Post, candidate.Provider.ChatEndpoint);
+        message.Headers.TryAddWithoutValidation("Authorization", "Bearer " + candidate.ApiKey);
+        if (candidate.Provider == AiProvider.OpenRouter)
+        {
+            message.Headers.TryAddWithoutValidation("HTTP-Referer", "https://kurdimart.game");
+            message.Headers.TryAddWithoutValidation("X-Title", "KurdiMart Supermarket Simulator");
+        }
         message.Content = new StringContent(body.ToString(Formatting.None), Encoding.UTF8, "application/json");
 
         using var response = await s_Http.SendAsync(message, ct);
@@ -262,11 +371,15 @@ public sealed class ModelRouter
             return (response.StatusCode, null);
 
         var json = JObject.Parse(await response.Content.ReadAsStringAsync(ct));
-        // OpenRouter can answer 200 with an "error" object (for example an upstream rate limit).
+        // A provider can answer 200 with an "error" object (for example an upstream rate limit).
+        // OpenRouter's code is a number, TokenRouter's is text such as "insufficient_user_quota".
         if (json["error"] is JObject error)
         {
-            var code = error.Value<int?>("code") ?? 500;
-            return ((HttpStatusCode)code, null);
+            var code = error["code"];
+            var status = code?.Type == JTokenType.Integer ? code.Value<int>()
+                : code?.ToString().Contains("quota", StringComparison.OrdinalIgnoreCase) == true ? 403
+                : 500;
+            return ((HttpStatusCode)status, null);
         }
         var content = json["choices"]?[0]?["message"]?.Value<string>("content");
         return (HttpStatusCode.OK, content);

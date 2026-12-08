@@ -193,7 +193,7 @@ Personality & humor:
 - **No RTL layout mirroring (user decision 2026-12-08).** The UI layout stays exactly the same (LTR) in en, ar and ckb: no flipped rows, no `LanguageDirection.RTL`. Arabic/Kurdish words are still shaped and ordered correctly inside each text element by the text engine.
 - **Backend = Unity Gaming Services only (user decision 2026-12-08).**
   - Authentication handles login.
-  - The AI proxy runs in Cloud Code, and the OpenRouter key lives in Secret Manager. The server adds the prompt and safety rules, rate-limits each player and caches replies.
+  - The AI proxy runs in Cloud Code, and the provider keys live in Secret Manager. The server adds the prompt and safety rules, rate-limits each player and caches replies.
   - Cloud Save holds worlds, plots, stores and progress.
   - Scheduled triggers charge daily staff costs and delete stores that have been offline for 7 days.
   - Lobby and Relay handle online co-op.
@@ -217,6 +217,13 @@ Personality & humor:
 - **Codex for images (user authorized 2026-12-08):** the user's Codex CLI is logged in on this PC, and Claude may use it for image generation: `codex exec -s workspace-write -C <dir> --skip-git-repo-check -o last.txt -` with the prompt on stdin. Raw results go to `ArtSource/AI-Images/` and the used ones are copied into `Assets/_Game/Art/UI` and listed in CREDITS.md. The UI follows the user's mockup: dark-green header bars, white card bodies, green primary buttons, yellow "order" button, city art in the main menu.
 - **Voice (user decision 2026-12-08, for Phase 4):** free OS voices for English and Arabic (Windows SAPI/OneCore, Android TextToSpeech), each NPC with its own voice/pitch. Kurdish Sorani is text-only for now. Nothing paid.
 - **Cloud Code module format:** `com.unity.services.cloudcode` 3.1.1 limits `.ccmu` modules to Unity 6000.7+, so the AI proxy is a legacy `.ccmr` .NET 8 solution in `CloudCode/KurdiMartAI/`, referenced by `Assets/_Game/CloudCode/KurdiMartAI.ccmr` and called with `CloudCodeService.Instance.CallModuleEndpointAsync`. Move it to `.ccmu` after an upgrade to Unity 6.7+.
+- **AI provider = TokenRouter (user decision 2026-12-08), replacing OpenRouter as the main provider.**
+  - Model: `deepseek/deepseek-v4.1-flash-1017-free` through TokenRouter's OpenAI-compatible API (`https://api.tokenrouter.com/v1/chat/completions`).
+  - Key: Secret Manager `TOKENROUTER_API_KEY`. Optional `TOKENROUTER_MODELS` overrides the model list; only ids ending in "free" are ever used, because TokenRouter's model list has no prices.
+  - Thinking is turned off with `thinking: {type: disabled}` plus `chat_template_kwargs: {thinking: false, enable_thinking: false}`. Without both, Sorani prompts sometimes spend all the tokens thinking.
+  - The account balance is $0; the free DeepSeek costs nothing. The other "free" model there (Nemotron nano) refuses with "insufficient_user_quota".
+  - OpenRouter stays as an optional backup (`OPENROUTER_API_KEY`, free models only, largest first) and is used only if that secret is set.
+  - Speed: replies usually take 3–9 s, sometimes up to 17 s. TokenRouter now and then answers "overloaded" (HTTP 429); the server retries once after 1 s.
 - **Testing tool:** the Unity CLI plus the `com.unity.pipeline` package is installed so Claude can run the build menu, Play mode and the Console itself (user approved 2026-12-08).
 - The project spec lives in this file (CLAUDE.md) so every new Claude Code session loads it automatically.
 - Commits: before each commit run `Tools/Track-LargeAssets.ps1` so any .asset over 10 MB goes to Git LFS.
@@ -259,7 +266,7 @@ Personality & humor:
     - The host runs the AI; lines are broadcast to all players by RPC. The chat feed (top left) shows the latest lines.
   - **UI restyle to the user's mockup:** main menu with city art (`Art/UI/menu_bg.png`), cart logo, dark-green icon buttons, green Play button and language pills. Light card theme for the price/order/payment/report panels (`StorePanels.uss` end) and the chat panel (`Chat.uss`).
   - Tested in Play mode: chat panel, Kurdish fallback replies, shove/rob (police fines), slow-service warning, overpriced lines per roast level, menu and panels screenshots. Not yet tested with the live AI (module not deployed when the phase ended).
-- Phase 4: done (2026-12-08). Live AI is waiting for the user to add `OPENROUTER_API_KEY` in the Dashboard (Secret Manager, production); Unity documents no CLI or admin API for secrets.
+- Phase 4: done (2026-12-08). Live AI is waiting for the user to add `TOKENROUTER_API_KEY` in the Dashboard (Secret Manager, production); Unity documents no CLI or admin API for secrets. After Phase 4 the main AI provider moved to TokenRouter (see Decisions); the notes below about the 550B OpenRouter model now describe the backup.
   - **AI everywhere (user request):** every NPC line asks the AI first; pre-written lines are only the fallback.
     - Model: pinned to `nvidia/nemotron-3-ultra-550b-a55b:free` (`ModelRouter.DefaultPriority`), then the other free models, largest first. Reasoning is turned off, `max_tokens` is 400.
     - Time limits: Cloud Code kills a call after 15 s, so the server has a 13 s budget (9 s for the first model) and the client waits 17 s.

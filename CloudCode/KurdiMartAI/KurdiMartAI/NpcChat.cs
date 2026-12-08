@@ -5,21 +5,30 @@ using Unity.Services.CloudCode.Core;
 namespace KurdiMartAI;
 
 /// <summary>
-/// Cloud Code endpoints for the AI NPCs. The OpenRouter key is read from Secret Manager
-/// (OPENROUTER_API_KEY) and never leaves the server. Optional secret OPENROUTER_MODELS holds a
-/// comma-separated model priority list.
+/// Cloud Code endpoints for the AI NPCs. The provider keys are read from Secret Manager and never
+/// leave the server:
+/// - TOKENROUTER_API_KEY: main provider, TokenRouter (free DeepSeek V4.1 Flash 1017).
+///   Optional TOKENROUTER_MODELS: comma-separated model ids (only ids ending in "free" are used).
+/// - OPENROUTER_API_KEY: optional backup, OpenRouter's free models.
+///   Optional OPENROUTER_MODELS: comma-separated priority list.
 /// </summary>
 public class NpcChat
 {
-    public const string KeySecret = "OPENROUTER_API_KEY";
-    public const string ModelsSecret = "OPENROUTER_MODELS";
-
     static readonly TimeSpan s_SecretTtl = TimeSpan.FromMinutes(10);
-    static string? s_Key;
-    static string[]? s_Priority;
+    static Secrets s_Secrets = new();
     static DateTime s_SecretsFetched = DateTime.MinValue;
     static readonly SemaphoreSlim s_SecretLock = new(1, 1);
     static readonly Random s_Random = new();
+
+    sealed class Secrets
+    {
+        public string? TokenRouterKey;
+        public string[]? TokenRouterModels;
+        public string? OpenRouterKey;
+        public string[]? OpenRouterModels;
+
+        public bool HasKey => !string.IsNullOrEmpty(TokenRouterKey) || !string.IsNullOrEmpty(OpenRouterKey);
+    }
 
     readonly IGameApiClient m_Api;
     readonly ILogger<NpcChat> m_Logger;
@@ -48,15 +57,16 @@ public class NpcChat
         if (!RateLimiter.TryAcquire(context.PlayerId ?? "anonymous", DateTime.UtcNow))
             return ChatResponse.Fail("player_rate_limited");
 
-        await LoadSecretsAsync(context);
-        if (string.IsNullOrEmpty(s_Key))
+        var secrets = await LoadSecretsAsync(context);
+        if (!secrets.HasKey)
             return ChatResponse.Fail("no_key");
 
         try
         {
             // Cloud Code stops a module call after 15 s.
-        using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(14));
-            var reply = await new ModelRouter(s_Key).CompleteAsync(request, s_Priority ?? ModelRouter.DefaultPriority, cts.Token);
+            using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(14));
+            var candidates = await CandidatesAsync(secrets, cts.Token);
+            var reply = await new ModelRouter().CompleteAsync(request, candidates, cts.Token);
             if (reply.Ok && cacheKey != null)
                 ReplyCache.Store(cacheKey, reply);
             if (!reply.Ok)
@@ -70,18 +80,18 @@ public class NpcChat
         }
     }
 
-    /// <summary>Is the AI configured? Spends no tokens.</summary>
+    /// <summary>Is the AI configured, and which models would it use? Spends no tokens.</summary>
     [CloudCodeFunction("Status")]
     public async Task<AiStatus> Status(IExecutionContext context)
     {
-        await LoadSecretsAsync(context);
-        var status = new AiStatus { HasKey = !string.IsNullOrEmpty(s_Key) };
+        var secrets = await LoadSecretsAsync(context);
+        var status = new AiStatus { HasKey = secrets.HasKey };
         try
         {
             using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(10));
-            var free = await ModelRouter.GetFreeModelsAsync(cts.Token);
-            status.FreeModels = free.Count;
-            status.Models = ModelRouter.Order(free, s_Priority ?? ModelRouter.DefaultPriority).Take(8).ToList();
+            var candidates = await CandidatesAsync(secrets, cts.Token);
+            status.FreeModels = candidates.Count;
+            status.Models = candidates.Take(8).Select(c => c.Id).ToList();
         }
         catch (Exception e)
         {
@@ -90,27 +100,39 @@ public class NpcChat
         return status;
     }
 
-    async Task LoadSecretsAsync(IExecutionContext context)
+    static Task<List<AiCandidate>> CandidatesAsync(Secrets secrets, CancellationToken ct) =>
+        ModelRouter.CandidatesAsync(secrets.TokenRouterKey, secrets.TokenRouterModels, secrets.OpenRouterKey, secrets.OpenRouterModels, ct);
+
+    async Task<Secrets> LoadSecretsAsync(IExecutionContext context)
     {
-        if (DateTime.UtcNow - s_SecretsFetched < s_SecretTtl && !string.IsNullOrEmpty(s_Key))
-            return;
+        // A missing key is fetched again on every call, so a newly added secret works at once.
+        if (DateTime.UtcNow - s_SecretsFetched < s_SecretTtl && s_Secrets.HasKey)
+            return s_Secrets;
         await s_SecretLock.WaitAsync();
         try
         {
-            if (DateTime.UtcNow - s_SecretsFetched < s_SecretTtl && !string.IsNullOrEmpty(s_Key))
-                return;
-            s_Key = await TryGetSecret(context, KeySecret);
-            var models = await TryGetSecret(context, ModelsSecret);
-            s_Priority = string.IsNullOrWhiteSpace(models)
-                ? null
-                : models.Split(new[] { ',', '\n', ';' }, StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+            if (DateTime.UtcNow - s_SecretsFetched < s_SecretTtl && s_Secrets.HasKey)
+                return s_Secrets;
+            s_Secrets = new Secrets
+            {
+                TokenRouterKey = await TryGetSecret(context, AiProvider.TokenRouter.KeySecret),
+                TokenRouterModels = SplitList(await TryGetSecret(context, AiProvider.TokenRouter.ModelsSecret)),
+                OpenRouterKey = await TryGetSecret(context, AiProvider.OpenRouter.KeySecret),
+                OpenRouterModels = SplitList(await TryGetSecret(context, AiProvider.OpenRouter.ModelsSecret))
+            };
             s_SecretsFetched = DateTime.UtcNow;
+            return s_Secrets;
         }
         finally
         {
             s_SecretLock.Release();
         }
     }
+
+    static string[]? SplitList(string? value) =>
+        string.IsNullOrWhiteSpace(value)
+            ? null
+            : value.Split(new[] { ',', '\n', ';' }, StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
 
     async Task<string?> TryGetSecret(IExecutionContext context, string name)
     {
@@ -121,7 +143,7 @@ public class NpcChat
         }
         catch (Exception)
         {
-            // Missing secret: the AI stays off and the game uses pre-written lines.
+            // Missing secret: that provider stays off; with no key at all the game uses pre-written lines.
             return null;
         }
     }
