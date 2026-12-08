@@ -1,0 +1,196 @@
+# PROJECT: "KurdiMart Supermarket Simulator" — AI-powered supermarket simulator (Unity 6.6)
+
+## Your role
+
+You are a senior Unity developer. Build this game in Unity 6.6 (6000.6.12f1), URP (Universal 3D template), C#, for Android and Windows. The project is already created and this file sits in the project root.
+
+## HOW TO WORK (very important)
+
+- Build the game in the 7 PHASES listed at the bottom of this file, in order.
+- Work on ONE phase at a time. When a phase is done, STOP and give me:
+  - A list of the files you created or changed
+  - The exact steps I must do by hand in the Unity Editor (menus, clicks, which object to drag where)
+  - How to test the phase (what to press and what I should see)
+- Then WAIT. Do not start the next phase until I type "continue" or "next phase".
+- If I paste errors from the Unity Console, fix them before moving on.
+- When I say "commit", commit the current work to git with a clear message AND push it to the GitHub repository (remote "origin", branch "main").
+
+## Git & GitHub
+
+- The project lives in a PRIVATE GitHub repo named "kurdimart-supermarket-simulator", created with the GitHub CLI (gh). If it does not exist yet, create it, add it as "origin" and push.
+- Use the standard Unity .gitignore (never commit Library/, Temp/, Obj/, Logs/, UserSettings/, Builds/).
+- Use Git LFS for large binary files (.fbx, .png, .jpg, .psd, .tga, .wav, .mp3, .ogg, .mp4, .ttf, .otf, .asset files over 10 MB). Set up .gitattributes before the first commit.
+- Never commit API keys, secrets, .env files or keystore files.
+- Before choosing between options that cost money or change the architecture, ask me.
+- Keep track of progress: at the end of every phase, update the "PROGRESS" section at the very bottom of this file (phase number + done/not done + notes), so a new session knows where we are.
+- I am using Windows. Give PowerShell commands, not Linux commands.
+
+## Game concept
+
+A first-person supermarket simulator inspired by "Supermarket Simulator"-style games:
+
+- The player owns a small supermarket: orders stock on an in-game computer/tablet, receives delivery boxes, unpacks and places products on shelves, sets prices, runs the cash register (cash + card, giving correct change), cleans, and handles customers.
+- Progression: earn money + XP → level up → unlock licenses for new product categories, expand the store (buy walls/rooms), buy more shelves, fridges, freezers, hire staff.
+- Task system: daily/weekly tasks (e.g. "Serve 20 customers", "Stock the dairy fridge", "Clean 5 spills", "Deliver 3 online orders") with XP/money rewards, a task board UI and a task log. In multiplayer, tasks can be assigned to specific players.
+- Delivery: a delivery truck brings ordered stock; later unlock "home delivery" missions where the player delivers orders to NPC houses on a small street.
+- Day/night cycle, store open/close, end-of-day report (income, expenses, profit, ratings).
+- Cloud save (internet is required to play).
+
+## AI NPCs (core feature)
+
+Every customer and key NPC (delivery driver, supplier, landlord, rival shop owner, shoplifters) has a personality and can talk using an LLM through OpenRouter.
+
+Talking to NPCs:
+
+- Quick-chat buttons based on context ("Hello", "Need a bag?", "That's 5,000 IQD", "Sorry, we're out of that", "Get out of my store!") AND free text typing.
+- Optional voice input (speech-to-text) and voice output (text-to-speech).
+- NPC replies appear in a speech bubble + chat panel, and the NPC plays a matching emotion/animation (happy, angry, laughing, confused).
+
+Personality & humor:
+
+- NPCs have a dark-humor, sarcastic, roasting style and react to what the player does:
+  - Price too high / overcharging → customer gets angry, roasts the player, may leave a bad review, store reputation drops.
+  - Wrong change / trying to scam them → they insult and roast you, argue, may refuse to pay.
+  - Player tries to rob, hit or push an NPC → NPC curses, roasts, calls security or police, reputation drops.
+  - Good service and fair prices → friendly jokes, tips, good reviews.
+- Mild profanity and roasting are allowed. Hard rules in the system prompt: no slurs, nothing targeting religion, ethnicity, nationality, gender or disability, no sexual content, no real people. Add a "Roast level" setting (Off / Mild / Savage) and a profanity filter toggle.
+- Each NPC gets a generated profile (name, age, mood, budget, shopping list, patience, humor style) and short conversation memory for the visit.
+- The LLM must return structured JSON so the game can act on it, e.g.: `{ "reply": "...", "emotion": "angry", "action": "leave_store|pay|haggle|complain|none", "reputation_delta": -2, "language": "ckb" }` Validate the JSON; if it is invalid, use pre-written fallback lines.
+
+### OpenRouter integration (FREE models only)
+
+- Use the OpenRouter chat completions API (OpenAI-compatible): POST https://openrouter.ai/api/v1/chat/completions
+- Only use free models (model IDs ending in ":free"). Fetch the current list from https://openrouter.ai/api/v1/models, keep only models with zero price, and keep a configurable priority list with automatic fallback to the next model on errors or rate limits (HTTP 429).
+- Choose models that handle Kurdish Sorani and Arabic well: write a small test script that sends the same prompt in ckb / ar / en to each candidate and logs the replies so I can compare quality.
+- SECURITY: The API key must NEVER be in the Unity client, in this file, or in the git repository. Build a small backend proxy (recommend one and guide me step by step): a) Unity Gaming Services Cloud Code + Secret Manager, or b) Cloudflare Worker (free tier) with the key stored as a secret. The proxy holds the key, enforces per-player rate limits, adds the system prompt and safety rules on the server side, caps max tokens, and caches common replies.
+- If AI is unavailable, NPCs use a library of pre-written lines (in all 3 languages) so the game always works.
+- Keep prompts short; send only the last ~6 messages to save tokens.
+
+## Languages: Kurdish Sorani, Arabic, English
+
+- Full UI localization with the Unity Localization package (en, ar, ckb).
+- Kurdish Sorani and Arabic are right-to-left with connected letters: use TextMeshPro + an RTL solution (e.g. RTLTMPro) and fonts that support all Sorani letters (ڕ ڵ ۆ ێ ە پ چ ژ گ ڤ), e.g. Noto Sans Arabic / Noto Naskh Arabic. Test mixed text (Kurdish + numbers + English). **→ Superseded, see "Decisions" below: UI Toolkit is used instead of TMP + RTLTMPro.**
+- Language setting in the menu. NPCs reply in the player's chosen language, or in the language the player types in (auto-detect).
+- Text-to-speech: NPCs can read replies aloud in ckb / ar / en. Research and propose the best free option per language (Android/Windows native TTS for en/ar; Sorani support is limited — evaluate options and fall back to text-only if no acceptable Sorani voice exists). Give different NPCs different voices/pitch.
+- Speech-to-text for the player: evaluate free options per platform (Android speech recognizer, Windows speech, Whisper-based) and tell me which languages each one really supports BEFORE implementing.
+
+## Multiplayer + single player (internet required)
+
+- Single player: one store, cloud save.
+- Multiplayer co-op: up to 4 players (configurable) share ONE supermarket. The host creates the store, friends join with a code. Everyone can stock shelves, run registers, do tasks and talk to the same NPCs (all players see the NPC chat).
+- Use Netcode for GameObjects + Unity Relay + Lobby (Unity Gaming Services free tier). Host-authoritative: money, stock, prices, NPC spawning and AI requests happen on the host.
+- Sync: shelves/stock, held boxes, cash register state, money, tasks, NPC dialogue, day/night. Handle disconnects (save and return to lobby if the host leaves).
+- Text chat between players + quick emotes.
+- Authentication: Unity Authentication (anonymous + optional account link).
+
+## Graphics & characters (HD, realistic)
+
+- URP with quality presets: High (Windows), Medium/Low (Android). Target 60 fps on PC and 30+ fps on mid-range Android phones. Use LODs, occlusion culling, baked lighting.
+- Realistic free characters — give me exact download steps for:
+  - Microsoft Rocketbox avatars (free, realistic, rigged), and/or
+  - Mixamo characters + animations (walk, idle, pick up, pay, angry, laugh, talk), and/or
+  - Free realistic packs from the Unity Asset Store. Check that each license allows commercial use and list every asset in CREDITS.md.
+- Randomize NPC appearance (clothes, hair, skin color, accessories), including Kurdish / Middle-Eastern clothing options.
+- Simple blendshape-based talking animation when an NPC speaks.
+- Products: realistic free product models/textures. Local products may be fictional versions of Kurdish/Iraqi products — do NOT use real brand logos.
+- Currency: Iraqi Dinar (IQD) by default, configurable.
+
+## Controls
+
+- Windows: keyboard + mouse, first-person.
+- Android: virtual joystick, drag to look, context buttons (pick up, place, scan, talk), on-screen keyboard for chat. Use the new Input System.
+
+## Architecture rules
+
+- Clean, modular C#. Use ScriptableObjects for products, levels, tasks and NPC personalities.
+- Separate systems: Economy, Inventory/Stock, Shelves, Checkout, Tasks, XP/Levels, Expansion, Delivery, NPC AI (NavMesh), NPC Dialogue (LLM), Localization, Networking, Save, Audio, UI.
+- Folder layout under Assets/_Game/ (Scripts, Prefabs, ScriptableObjects, Scenes, UI, Art, Audio, Localization).
+- Async web requests (UnityWebRequest) with timeouts, retries and cancellation.
+- No secrets in the repo; only the proxy URL goes in a config file.
+- Add a proper Unity .gitignore at the start.
+
+## THE 7 PHASES
+
+### Phase 1 — Foundation
+
+- Add Unity .gitignore, create the folder layout, install/enable packages: Input System, Localization, TextMeshPro, AI Navigation, an RTL text solution for Arabic/Sorani.
+- First-person controller for PC (keyboard/mouse) and Android (on-screen joystick + look-drag + action buttons).
+- A small store room with floor, walls, door, lighting.
+- One shelf type; pick up a product box, open it, place products on the shelf.
+- A cash register with a counter (no customers yet).
+- Main menu scene with Play, Settings (language, graphics, roast level), Quit.
+- Test: walk around on PC, pick up/place products, switch language in the menu and see Kurdish/Arabic text displayed correctly right-to-left.
+
+### Phase 2 — Customers & economy
+
+- NavMesh customers: enter, pick items from their shopping list off the shelves, queue at the register, pay with cash (player gives correct change) or card.
+- Price setting per product; customers compare to a "market price" and react.
+- Money, expenses, store reputation (stars), end-of-day report.
+- Ordering stock on an in-game computer; delivery boxes appear outside the door.
+- Day/night cycle and open/close sign.
+- Test: open the store, serve several customers, see money and reputation change.
+
+### Phase 3 — AI NPC chat (OpenRouter via proxy)
+
+- Build the backend proxy (recommend Cloudflare Worker or Unity Cloud Code + Secret Manager) and guide me step by step to create the account and store my OpenRouter key as a secret. I will add the key myself.
+- Free-model list + fallback chain + model test script for ckb / ar / en.
+- Chat UI: quick-chat buttons + free typing, speech bubbles, chat history panel.
+- NPC personality profiles, JSON actions, roast/anger reactions to overcharging, wrong change and robbery attempts, roast level setting, profanity toggle.
+- Fallback line library in all 3 languages when AI is unavailable.
+- Test: chat with a customer in Kurdish, Arabic and English; overcharge one and see them roast you and leave.
+
+### Phase 4 — Languages & voice
+
+- Complete localization of all UI and fallback lines (en, ar, ckb).
+- Language auto-detect for typed chat.
+- Text-to-speech for NPC replies (research report first, then implement).
+- Speech-to-text for player input (research report first, then implement).
+- Test: full game playable in each language; NPCs speak replies aloud where supported.
+
+### Phase 5 — Progression, tasks, expansion, delivery
+
+- XP and levels, product licenses that unlock new categories.
+- Task system: daily/weekly tasks, task board UI, rewards, task log.
+- Store expansion: buy new rooms, more shelves, fridges, freezers; hire staff (cashier, restocker).
+- Cleaning (spills, trash).
+- Home-delivery missions to NPC houses on a small street.
+- Cloud save of all progress.
+- Test: complete tasks, level up, unlock a license, expand the store, do a delivery.
+
+### Phase 6 — Multiplayer co-op
+
+- Unity Gaming Services setup (Authentication, Lobby, Relay) — guide me through the Unity Dashboard steps.
+- Host / join with a code, up to 4 players in one store.
+- Sync shelves, boxes, registers, money, tasks, NPCs, AI chat, day/night.
+- Player text chat + emotes, task assignment to players.
+- Disconnect handling.
+- Test: two instances (PC + phone, or two PC builds) play in the same store together.
+
+### Phase 7 — Realistic visuals, polish & builds
+
+- Replace placeholder characters with realistic free characters + animations (download guide + import + randomization + talking animation).
+- Realistic products, store props, lighting, post-processing.
+- Quality presets, performance optimization for Android.
+- Sound effects, music, UI polish, tutorial for new players.
+- CREDITS.md with all asset licenses.
+- Build guides: Windows .exe and Android .apk/.aab.
+- Test: full play session on PC and phone at good frame rate.
+
+## Decisions (made with the user — follow these in every session)
+
+- **UI system = UI Toolkit (decided 2026-12-08), not TextMeshPro + RTLTMPro.** Reason: Unity 6.6 UI Toolkit uses the HarfBuzz-based Advanced Text Generator by default, which correctly joins every Sorani letter (ێ ڵ ە have no Unicode presentation forms, so RTLTMPro shows them disconnected; RTLTMPro is also unmaintained and reported broken on Unity 6). Unity plans TMP/uGUI shaping no earlier than 6.8. All menus, HUD, chat and speech bubbles use UI Toolkit (world-space panels where needed). Fonts: Noto Sans (Latin) + Noto Sans Arabic fallback, both OFL, as runtime-created dynamic FontAssets. Mobile joystick/buttons are custom UI Toolkit controls feeding the Input System via OnScreenControl.
+- **No RTL layout mirroring (user decision 2026-12-08).** The UI layout stays exactly the same (LTR) in en, ar and ckb: no flipped rows, no `LanguageDirection.RTL`. Arabic/Kurdish words are still shaped and ordered correctly inside each text element by the text engine.
+- The project spec lives in this file (CLAUDE.md) so every new Claude Code session loads it automatically.
+- Commits: before each commit run `Tools/Track-LargeAssets.ps1` so any .asset over 10 MB goes to Git LFS.
+
+## PROGRESS
+
+(Update this section at the end of every phase.)
+
+- Phase 1: not started
+- Phase 2: not started
+- Phase 3: not started
+- Phase 4: not started
+- Phase 5: not started
+- Phase 6: not started
+- Phase 7: not started
