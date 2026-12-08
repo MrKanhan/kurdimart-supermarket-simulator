@@ -1,13 +1,17 @@
 using System;
 using KurdiMart.Economy;
 using KurdiMart.Localization;
+using KurdiMart.Net;
 using KurdiMart.Progression;
 using UnityEngine;
 using UnityEngine.UIElements;
 
 namespace KurdiMart.UI.Store
 {
-    /// <summary>The task board (Tab): today's tasks, this week's tasks and the log of finished tasks.</summary>
+    /// <summary>
+    /// The task board (Tab): today's tasks, this week's tasks and the log of finished tasks.
+    /// With more than one player in the store each open task has a button that gives it to a player.
+    /// </summary>
     public sealed class TaskPanel : HudPanel
     {
         enum Tab
@@ -64,7 +68,7 @@ namespace KurdiMart.UI.Store
         public override void Tick()
         {
             var board = TaskBoard.Instance;
-            var signature = HashCode.Combine(m_Tab, board != null ? board.Version : 0, m_LanguageVersion);
+            var signature = HashCode.Combine(m_Tab, board != null ? board.Version : 0, m_LanguageVersion, PlayersSignature());
             if (signature == m_Signature)
                 return;
             m_Signature = signature;
@@ -120,7 +124,7 @@ namespace KurdiMart.UI.Store
                     if (task == null || task.Period != period)
                         continue;
                     any = true;
-                    AddRow(task, state.Progress, state.Done, null);
+                    AddRow(task, state.Progress, state.Done, null, i, state);
                 }
             }
 
@@ -133,7 +137,62 @@ namespace KurdiMart.UI.Store
             ApplyFonts?.Invoke(m_List);
         }
 
-        void AddRow(TaskDefinition task, long progress, bool done, string note)
+        static int PlayersSignature()
+        {
+            var hash = 17;
+            foreach (var player in NetworkPlayer.All)
+            {
+                if (player != null)
+                    hash = HashCode.Combine(hash, player.OwnerClientId, player.DisplayName);
+            }
+            return hash;
+        }
+
+        /// <summary>The players in the store, in join order.</summary>
+        static System.Collections.Generic.List<NetworkPlayer> SortedPlayers()
+        {
+            var players = new System.Collections.Generic.List<NetworkPlayer>();
+            foreach (var player in NetworkPlayer.All)
+            {
+                if (player != null && player.IsSpawned)
+                    players.Add(player);
+            }
+            players.Sort((a, b) => a.OwnerClientId.CompareTo(b.OwnerClientId));
+            return players;
+        }
+
+        /// <summary>Name of the player a task was given to ("" when nobody or they left).</summary>
+        public static string AssigneeName(TaskState state)
+        {
+            if (!state.Assigned)
+                return string.Empty;
+            var player = NetworkPlayer.Find(state.Assignee);
+            return player != null ? player.DisplayName : string.Empty;
+        }
+
+        /// <summary>Nobody → first player → second player … → nobody.</summary>
+        static void CycleAssignee(TaskBoard board, int index)
+        {
+            if (board == null || index < 0 || index >= board.Count)
+                return;
+            var state = board.Get(index);
+            var players = SortedPlayers();
+            if (players.Count == 0)
+                return;
+            var next = 0;
+            if (state.Assigned)
+            {
+                next = players.FindIndex(p => p.OwnerClientId == state.Assignee) + 1;
+                if (next >= players.Count)
+                {
+                    board.RequestAssign(index, 0, false);
+                    return;
+                }
+            }
+            board.RequestAssign(index, players[next].OwnerClientId, true);
+        }
+
+        void AddRow(TaskDefinition task, long progress, bool done, string note, int boardIndex = -1, TaskState state = default)
         {
             var row = new VisualElement();
             row.AddToClassList("task-row");
@@ -160,9 +219,29 @@ namespace KurdiMart.UI.Store
             bar.Add(fill);
             row.Add(bar);
 
+            var bottom = new VisualElement();
+            bottom.AddToClassList("task-row__bottom");
             var reward = new Label(note ?? task.RewardText);
             reward.AddToClassList("task-row__reward");
-            row.Add(reward);
+            bottom.Add(reward);
+
+            // Co-op: give the task to a player (shown to everyone, the player gets a message).
+            if (boardIndex >= 0 && !done && NetworkPlayer.All.Count > 1)
+            {
+                var name = AssigneeName(state);
+                var mine = state.Assigned && NetworkPlayer.Local != null && state.Assignee == NetworkPlayer.Local.OwnerClientId;
+                var index = boardIndex;
+                var assign = new Button(() => CycleAssignee(TaskBoard.Instance, index))
+                {
+                    text = string.IsNullOrEmpty(name) ? Loc.Get("tasks.assign") : Loc.Format(mine ? "tasks.assigned_me" : "tasks.assigned", name)
+                };
+                assign.AddToClassList("km-button");
+                assign.AddToClassList("task-row__assign");
+                assign.EnableInClassList("task-row__assign--set", state.Assigned);
+                assign.EnableInClassList("task-row__assign--mine", mine);
+                bottom.Add(assign);
+            }
+            row.Add(bottom);
             m_List.Add(row);
         }
     }

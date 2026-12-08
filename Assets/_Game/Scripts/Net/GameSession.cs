@@ -11,9 +11,9 @@ namespace KurdiMart.Net
         LanHost,
         /// <summary>Joined a host on the local network.</summary>
         LanClient,
-        /// <summary>Hosting an online store through Unity Relay (Phase 6).</summary>
+        /// <summary>Hosting an online store (Lobby + Relay session); friends join with the invite code.</summary>
         OnlineHost,
-        /// <summary>Joined an online store with an invite code (Phase 6).</summary>
+        /// <summary>Joined an online store with an invite code.</summary>
         OnlineClient
     }
 
@@ -34,7 +34,8 @@ namespace KurdiMart.Net
         public static string StoreName { get; private set; } = "KurdiMart";
 
         public static bool IsHostMode => Mode == SessionMode.Solo || Mode == SessionMode.LanHost || Mode == SessionMode.OnlineHost;
-        public static bool IsLocalSave => Mode == SessionMode.Solo || Mode == SessionMode.LanHost;
+        /// <summary>Every host saves its store on this device and copies it to Cloud Save (Solo, LAN and online).</summary>
+        public static bool IsLocalSave => IsHostMode;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         static void ResetStatics()

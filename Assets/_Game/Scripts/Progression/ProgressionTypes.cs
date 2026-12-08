@@ -39,10 +39,14 @@ namespace KurdiMart.Progression
         public int Task;
         public long Progress;
         public bool Done;
+        /// <summary>Co-op: the task was given to one player (<see cref="Assignee"/> = their client id).</summary>
+        public bool Assigned;
+        public ulong Assignee;
 
-        public bool Equals(TaskState other) => Task == other.Task && Progress == other.Progress && Done == other.Done;
+        public bool Equals(TaskState other) =>
+            Task == other.Task && Progress == other.Progress && Done == other.Done && Assigned == other.Assigned && Assignee == other.Assignee;
         public override bool Equals(object obj) => obj is TaskState other && Equals(other);
-        public override int GetHashCode() => HashCode.Combine(Task, Progress, Done);
+        public override int GetHashCode() => HashCode.Combine(Task, Progress, Done, Assigned, Assignee);
     }
 
     /// <summary>A finished task in the log.</summary>

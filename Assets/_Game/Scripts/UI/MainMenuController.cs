@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.Text;
 using KurdiMart.Core;
@@ -13,7 +14,8 @@ namespace KurdiMart.UI
 {
     /// <summary>
     /// Main menu (MainMenu.uxml): Play → single player (save slots), local network (host a store
-    /// or join one found on the Wi-Fi/LAN) or online worlds (Phase 6); Settings; Quit.
+    /// or join one found on the Wi-Fi/LAN) or online worlds (open a store on a plot, or join a
+    /// friend's store with its invite code); Settings; Quit.
     /// </summary>
     public sealed class MainMenuController : UIScreen
     {
@@ -27,6 +29,7 @@ namespace KurdiMart.UI
             public Label Number;
             public Label Name;
             public Label Slots;
+            public WorldSummary Summary;
         }
 
         VisualElement m_MainScreen;
@@ -71,6 +74,12 @@ namespace KurdiMart.UI
         readonly List<Button> m_LanguagePills = new List<Button>();
         WorldDefinition m_SelectedWorld;
         string m_JoinMessageKey;
+        ScrollView m_WorldStores;
+        Label m_WorldStoresEmpty;
+        WorldInfo m_WorldInfo;
+        bool m_WorldInfoLoading;
+        bool m_WorldInfoFailed;
+        int m_StatusRequest;
 
         void Start()
         {
@@ -129,6 +138,8 @@ namespace KurdiMart.UI
             m_ModeWorldName = Require<Label>("modeWorldName");
             m_JoinMessage = Require<Label>("joinMessage");
             m_InviteField = Require<TextField>("inviteCodeField");
+            m_WorldStores = Require<ScrollView>("worldStores");
+            m_WorldStoresEmpty = Require<Label>("worldStoresEmpty");
             m_ProfileScreen = Require<VisualElement>("profileScreen");
             m_LeaderboardScreen = Require<VisualElement>("leaderboardScreen");
             m_Profile = new ProfileScreen(m_ProfileScreen, ApplyFonts);
@@ -138,7 +149,7 @@ namespace KurdiMart.UI
             m_ChipName = Require<Label>("chipName");
             m_ChipInfo = Require<Label>("chipInfo");
 
-            Require<Button>("playButton").clicked += () => ShowScreen(m_PlayScreen);
+            Require<Button>("playButton").clicked += OpenPlay;
             Require<Button>("profileButton").clicked += OpenProfile;
             Require<Button>("profileChip").clicked += OpenProfile;
             Require<Button>("leaderboardButton").clicked += OpenLeaderboards;
@@ -148,8 +159,8 @@ namespace KurdiMart.UI
             Require<Button>("soloButton").clicked += () => OpenSlots(SessionMode.Solo);
             Require<Button>("lanHostButton").clicked += () => OpenSlots(SessionMode.LanHost);
             Require<Button>("lanJoinButton").clicked += OpenLanJoin;
-            m_OnlineButton.clicked += () => ShowScreen(m_WorldScreen);
-            Require<Button>("slotBackButton").clicked += () => ShowScreen(m_PlayScreen);
+            m_OnlineButton.clicked += OpenWorlds;
+            Require<Button>("slotBackButton").clicked += () => ShowScreen(m_SlotMode == SessionMode.OnlineHost ? m_ModeScreen : m_PlayScreen);
             Require<Button>("lanBackButton").clicked += () => ShowScreen(m_PlayScreen);
             Require<Button>("lanIpJoinButton").clicked += JoinTypedAddress;
 
@@ -269,8 +280,11 @@ namespace KurdiMart.UI
             {
                 card.Number.text = card.World.Id.ToString("00");
                 card.Name.text = Loc.Get(card.World.NameKey);
-                card.Slots.text = Loc.Format("worlds.slots", plots);
+                card.Slots.text = card.Summary != null
+                    ? Loc.Format(card.Summary.Mine ? "worlds.taken_mine" : "worlds.taken", card.Summary.Taken, plots, card.Summary.Online)
+                    : Loc.Format("worlds.slots", plots);
             }
+            RefreshWorldStores();
 
             if (m_ModeWorldName != null && m_SelectedWorld != null)
                 m_ModeWorldName.text = Loc.Get(m_SelectedWorld.NameKey);
@@ -310,6 +324,8 @@ namespace KurdiMart.UI
                 m_Settings.Hide();
             else if (m_CurrentScreen == m_ModeScreen)
                 ShowScreen(m_WorldScreen);
+            else if (m_CurrentScreen == m_SlotScreen && m_SlotMode == SessionMode.OnlineHost)
+                ShowScreen(m_ModeScreen);
             else if (m_CurrentScreen == m_WorldScreen || m_CurrentScreen == m_SlotScreen || m_CurrentScreen == m_LanJoinScreen)
                 ShowScreen(m_PlayScreen);
             else if (m_CurrentScreen == m_PlayScreen || m_CurrentScreen == m_ProfileScreen || m_CurrentScreen == m_LeaderboardScreen)
@@ -385,26 +401,135 @@ namespace KurdiMart.UI
                 m_InviteField.SetValueWithoutNotify(string.Empty);
             SetJoinMessage(null, false);
             ShowScreen(m_ModeScreen);
+            LoadWorldStores(world.Id);
         }
 
         void OnBuildClicked()
         {
             if (m_SelectedWorld == null)
                 return;
-            // Online worlds need Unity Gaming Services (Phase 6).
             WorldSession.BeginBuild(m_SelectedWorld.Id, 1);
-            SetJoinMessage("mode.join_offline", false);
+            OpenSlots(SessionMode.OnlineHost);
         }
 
-        // ---------- online status (real check arrives with the online services in Phase 6) ----------
+        // ---------- online status: Unity Gaming Services reachable? how many players are online? ----------
+
+        void OpenPlay()
+        {
+            ShowScreen(m_PlayScreen);
+            CheckOnlineStatus(false);
+        }
+
+        async void CheckOnlineStatus(bool force)
+        {
+            var request = ++m_StatusRequest;
+            RefreshOnlineStatus();
+            await OnlineServices.GetStatusAsync(force);
+            if (request == m_StatusRequest && this != null)
+                RefreshOnlineStatus();
+        }
 
         void RefreshOnlineStatus()
         {
-            if (m_OnlineStatus == null)
+            if (m_OnlineStatus == null || !TextsReady)
                 return;
-            m_OnlineButton.SetEnabled(false);
-            m_OnlineStatus.text = Loc.Get("play.online_unavailable");
-            m_OnlineStatus.EnableInClassList("online-status--online", false);
+            var task = OnlineServices.GetStatusAsync();
+            var checking = !task.IsCompleted;
+            var status = OnlineServices.Last;
+            m_OnlineButton.SetEnabled(!checking && status.Available);
+            m_OnlineStatus.text = checking
+                ? Loc.Get("play.online_checking")
+                : status.Available
+                    ? Loc.Format("play.online_players", status.PlayersOnline, status.StoresOnline)
+                    : Loc.Get("play.online_unavailable");
+            m_OnlineStatus.EnableInClassList("online-status--online", !checking && status.Available);
+        }
+
+        // ---------- worlds and their stores ----------
+
+        async void OpenWorlds()
+        {
+            ShowScreen(m_WorldScreen);
+            try
+            {
+                var worlds = await OnlineServices.ListWorldsAsync();
+                if (this == null || worlds == null || !worlds.Ok)
+                    return;
+                foreach (var card in m_Cards)
+                    card.Summary = worlds.Worlds.Find(w => w.World == card.World.Id);
+                if (TextsReady)
+                    RefreshTexts();
+            }
+            catch (Exception e)
+            {
+                Debug.LogWarning($"[MainMenu] Could not load the worlds: {e.Message}");
+            }
+        }
+
+        async void LoadWorldStores(int world)
+        {
+            m_WorldInfo = null;
+            m_WorldInfoLoading = true;
+            m_WorldInfoFailed = false;
+            RefreshWorldStores();
+            WorldInfo info = null;
+            try
+            {
+                info = await OnlineServices.ListWorldAsync(world);
+            }
+            catch (Exception e)
+            {
+                Debug.LogWarning($"[MainMenu] Could not load world {world}: {e.Message}");
+            }
+            if (this == null || m_SelectedWorld == null || m_SelectedWorld.Id != world)
+                return;
+            m_WorldInfo = info;
+            m_WorldInfoLoading = false;
+            m_WorldInfoFailed = info == null;
+            RefreshWorldStores();
+        }
+
+        /// <summary>The stores on this world's plots: name, owner, online or how long offline.</summary>
+        void RefreshWorldStores()
+        {
+            if (m_WorldStores == null || !TextsReady)
+                return;
+            m_WorldStores.Clear();
+            var count = m_WorldInfo != null ? m_WorldInfo.Stores.Count : 0;
+            m_WorldStoresEmpty.EnableInClassList(k_Hidden, count > 0);
+            m_WorldStoresEmpty.text = Loc.Get(m_WorldInfoLoading ? "mode.stores_loading" : m_WorldInfoFailed ? "mode.stores_failed" : "mode.stores_empty");
+            if (count == 0)
+                return;
+            foreach (var plot in m_WorldInfo.Stores)
+            {
+                var row = new VisualElement();
+                row.AddToClassList("store-row");
+                row.EnableInClassList("store-row--mine", plot.Mine);
+
+                var logo = new StoreLogoElement { pickingMode = PickingMode.Ignore, Logo = StoreLogo.Unpack(plot.Logo) };
+                logo.AddToClassList("store-row__logo");
+                row.Add(logo);
+
+                var text = new VisualElement();
+                text.AddToClassList("store-row__text");
+                var name = new Label(plot.Store);
+                name.AddToClassList("store-row__name");
+                name.AddToClassList(UIFontSettings.BoldClass);
+                var info = new Label(Loc.Format(plot.Mine ? "mode.store_info_mine" : "mode.store_info", plot.Plot, plot.OwnerName));
+                info.AddToClassList("store-row__info");
+                text.Add(name);
+                text.Add(info);
+                row.Add(text);
+
+                var state = new Label(plot.Online
+                    ? Loc.Format("mode.store_online", plot.Players)
+                    : Loc.Format("mode.store_offline_days", plot.DaysOffline));
+                state.AddToClassList("store-row__state");
+                state.EnableInClassList("store-row__state--online", plot.Online);
+                row.Add(state);
+                m_WorldStores.Add(row);
+            }
+            ApplyFonts(m_WorldStores);
         }
 
         void ShowNotice()
@@ -434,7 +559,9 @@ namespace KurdiMart.UI
         {
             if (m_SlotList == null || !TextsReady)
                 return;
-            m_SlotTitle.text = Loc.Get(m_SlotMode == SessionMode.LanHost ? "slots.title_lan" : "slots.title_solo");
+            m_SlotTitle.text = m_SlotMode == SessionMode.OnlineHost && m_SelectedWorld != null
+                ? Loc.Format("slots.title_online", Loc.Get(m_SelectedWorld.NameKey))
+                : Loc.Get(m_SlotMode == SessionMode.LanHost ? "slots.title_lan" : "slots.title_solo");
             m_SlotList.Clear();
             for (var slot = 1; slot <= LocalSaveStore.SlotCount; slot++)
             {
@@ -505,6 +632,17 @@ namespace KurdiMart.UI
                 PlayerProfile.Save(m_StoreNameField.value, PlayerProfile.Logo);
             var storeName = PlayerProfile.StoreName;
             m_Starting = true;
+            if (m_SlotMode == SessionMode.OnlineHost)
+            {
+                if (m_SelectedWorld == null || network.IsBusy)
+                {
+                    m_Starting = false;
+                    return;
+                }
+                SetSlotMessage("online.opening");
+                _ = network.StartOnlineHostAsync(m_SelectedWorld.Id, slot, newGame, storeName);
+                return;
+            }
             var started = m_SlotMode == SessionMode.LanHost
                 ? network.StartLanHost(slot, newGame, storeName)
                 : network.StartSolo(slot, newGame, storeName);
@@ -609,6 +747,10 @@ namespace KurdiMart.UI
                 SetLanMessage(key, true);
                 GameNetwork.Instance?.Discovery.StartListening();
             }
+            else if (m_CurrentScreen == m_ModeScreen)
+            {
+                SetJoinMessage(key, true);
+            }
             else
             {
                 SetSlotMessage(key);
@@ -637,9 +779,13 @@ namespace KurdiMart.UI
                 return;
             }
 
-            // Joining needs the online services (Phase 6). Remember the choice and explain.
+            var network = GameNetwork.Instance;
+            if (network == null || m_Starting || network.IsBusy)
+                return;
             WorldSession.BeginJoin(m_SelectedWorld.Id, code);
-            SetJoinMessage("mode.join_offline", false);
+            m_Starting = true;
+            SetJoinMessage("online.joining", false);
+            _ = network.StartOnlineClientAsync(code);
         }
 
         void OnInviteChanged(ChangeEvent<string> evt)

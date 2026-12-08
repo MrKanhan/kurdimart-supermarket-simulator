@@ -12,6 +12,8 @@ menu.version	Version {0}	الإصدار {0}	وەشانی {0}
 worlds.title	Choose a world	اختر عالماً	جیهانێک هەڵبژێرە
 worlds.subtitle	Every world is a living city. Pick one to build your own supermarket or join a friend's.	كل عالم مدينة حيّة. اختر واحداً لتبني سوبرماركت خاصاً بك أو تنضم إلى سوبرماركت صديقك.	هەر جیهانێک شارێکی زیندووە. یەکێک هەڵبژێرە بۆ دروستکردنی سوپەرمارکێتی خۆت یان بەشداریکردن لە هی هاوڕێکەت.
 worlds.slots	{0} supermarket plots	{0} قطعة أرض للسوبرماركت	{0} زەوی بۆ سوپەرمارکێت
+worlds.taken	{0}/{1} plots taken · {2} open now	{0}/{1} قطعة محجوزة · {2} مفتوح الآن	{0}/{1} زەوی گیراوە · {2} ئێستا کراوەیە
+worlds.taken_mine	{0}/{1} plots taken · your store is here	{0}/{1} قطعة محجوزة · متجرك هنا	{0}/{1} زەوی گیراوە · فرۆشگاکەت لێرەیە
 world.1	Erbil	أربيل	هەولێر
 world.2	Sulaymaniyah	السليمانية	سلێمانی
 world.3	Duhok	دهوك	دهۆک
@@ -26,12 +28,20 @@ mode.title	What do you want to do in this world?	ماذا تريد أن تفعل
 mode.build	Build a supermarket	ابنِ سوبرماركت	سوپەرمارکێتێک دروست بکە
 mode.build_desc	Claim a free plot in this city and open your own KurdiMart. You are the owner and can invite friends with a code.	احجز قطعة أرض فارغة في هذه المدينة وافتح كوردي مارت الخاص بك. أنت المالك ويمكنك دعوة أصدقائك برمز.	زەوییەکی بەتاڵ لەم شارەدا بگرە و کوردی مارتی خۆت بکەرەوە. تۆ خاوەنیت و دەتوانیت بە کۆدێک هاوڕێکانت بانگهێشت بکەیت.
 mode.join	Join a supermarket	انضم إلى سوبرماركت	بەشداری سوپەرمارکێتێک بکە
-mode.join_desc	Enter the 6-character invite code that the owner gave you.	أدخل رمز الدعوة المكوّن من 6 خانات الذي أعطاك إياه المالك.	ئەو کۆدی بانگهێشتە 6 پیتییە بنووسە کە خاوەنەکەی پێی داویت.
+mode.join_desc	Enter the 6-character invite code the owner gave you. The owner's store must be open.	أدخل رمز الدعوة المكوّن من 6 خانات الذي أعطاك إياه المالك. يجب أن يكون متجر المالك مفتوحاً.	ئەو کۆدی بانگهێشتە 6 پیتییە بنووسە کە خاوەنەکەی پێی داویت. دەبێت فرۆشگاکەی خاوەنەکە کراوە بێت.
 mode.code_placeholder	Invite code	رمز الدعوة	کۆدی بانگهێشت
 mode.join_button	Join	انضمام	بەشداری بکە
-mode.join_offline	Code saved. Joining other players opens with online play in the multiplayer update.	تم حفظ الرمز. الانضمام إلى لاعبين آخرين سيتوفر مع اللعب عبر الإنترنت في تحديث اللعب الجماعي.	کۆدەکە پاشەکەوت کرا. بەشداریکردن لەگەڵ یاریزانانی تر لە نوێکردنەوەی فرە یاریزاندا دەکرێتەوە.
 mode.code_invalid	An invite code has 6 letters or digits (A-Z, 0-9).	رمز الدعوة يتكوّن من 6 أحرف أو أرقام (A-Z، 0-9).	کۆدی بانگهێشت 6 پیت یان ژمارەیە (A-Z، 0-9).
-mode.offline_note	Online worlds are not live yet: for now you play in your own store on this device.	العوالم عبر الإنترنت غير متاحة بعد: حالياً تلعب في متجرك على هذا الجهاز.	جیهانە ئۆنلاینەکان هێشتا کارا نین: ئێستا لە فرۆشگاکەی خۆتدا لەسەر ئەم ئامێرە یاری دەکەیت.
+mode.offline_note	Your store is saved on this device and in the cloud. A store that stays closed for 7 days is removed from the city map.	يُحفظ متجرك على هذا الجهاز وفي السحابة. المتجر الذي يبقى مغلقاً 7 أيام يُزال من خريطة المدينة.	فرۆشگاکەت لەسەر ئەم ئامێرە و لە هەوردا پاشەکەوت دەکرێت. فرۆشگایەک کە 7 ڕۆژ داخراو بمێنێتەوە لە نەخشەی شار لادەبرێت.
+mode.stores	Stores in this city	المتاجر في هذه المدينة	فرۆشگاکانی ئەم شارە
+mode.stores_desc	Join an open store with its owner's invite code.	انضم إلى متجر مفتوح برمز الدعوة من مالكه.	بە کۆدی بانگهێشتی خاوەنەکەی بەشداری فرۆشگایەکی کراوە بکە.
+mode.stores_loading	Loading the stores…	جارٍ تحميل المتاجر…	فرۆشگاکان بار دەکرێن…
+mode.stores_failed	Could not load the stores. Check your internet.	تعذّر تحميل المتاجر. تحقق من الإنترنت.	نەتوانرا فرۆشگاکان بار بکرێن. ئینتەرنێتەکەت بپشکنە.
+mode.stores_empty	No stores yet. Every plot is free: be the first!	لا توجد متاجر بعد. كل القطع فارغة: كن الأول!	هێشتا هیچ فرۆشگایەک نییە. هەموو زەوییەکان بەتاڵن: یەکەم کەس بە!
+mode.store_info	Plot {0} · {1}	القطعة {0} · {1}	زەوی {0} · {1}
+mode.store_info_mine	Plot {0} · your store	القطعة {0} · متجرك	زەوی {0} · فرۆشگاکەت
+mode.store_online	● Open · {0} playing	● مفتوح · {0} يلعبون	● کراوەیە · {0} یاری دەکەن
+mode.store_offline_days	Closed · {0}/7 days	مغلق · {0}/7 أيام	داخراو · {0}/7 ڕۆژ
 settings.title	Settings	الإعدادات	ڕێکخستنەکان
 settings.language	Language	اللغة	زمان
 settings.graphics	Graphics	الرسومات	گرافیک
@@ -48,8 +58,8 @@ roast.off	Off	إيقاف	ناچالاک
 roast.mild	Mild	خفيف	سووک
 roast.savage	Savage	قاسٍ	توند
 touch.auto	Auto	تلقائي	خۆکار
-hud.hint_pc	WASD move · Shift run · E use · Left click place · Right click take back · R open box · G put down · T price · Tab tasks · Esc menu	WASD للحركة · Shift للركض · E للاستخدام · النقر الأيسر للوضع · النقر الأيمن للاسترجاع · R فتح الصندوق · G وضعه أرضاً · T السعر · Tab المهام · Esc القائمة	WASD جووڵە · Shift ڕاکردن · E بەکارهێنان · کلیکی چەپ دانان · کلیکی ڕاست هەڵگرتنەوە · R کردنەوەی سندووق · G دانانەوە · T نرخ · Tab ئەرکەکان · Esc لیست
-hud.world_info	{0} · Plot {1} · Offline	{0} · القطعة {1} · غير متصل	{0} · زەوی {1} · ئۆفلاین
+hud.hint_pc	WASD move · Shift run · E use · Left click place · Right click take back · R open box · G put down · T price · Tab tasks · Enter chat · Esc menu	WASD للحركة · Shift للركض · E للاستخدام · النقر الأيسر للوضع · النقر الأيمن للاسترجاع · R فتح الصندوق · G وضعه أرضاً · T السعر · Tab المهام · Enter الدردشة · Esc القائمة	WASD جووڵە · Shift ڕاکردن · E بەکارهێنان · کلیکی چەپ دانان · کلیکی ڕاست هەڵگرتنەوە · R کردنەوەی سندووق · G دانانەوە · T نرخ · Tab ئەرکەکان · Enter چات · Esc لیست
+hud.world_info	{0} · Plot {1} · {2}	{0} · القطعة {1} · {2}	{0} · زەوی {1} · {2}
 key.lmb	L-click	نقر أيسر	کلیکی چەپ
 key.rmb	R-click	نقر أيمن	کلیکی ڕاست
 prompt.pickup_box	Pick up box: {0} ({1})	احمل الصندوق: {0} ({1})	سندووق هەڵبگرە: {0} ({1})
@@ -151,14 +161,21 @@ hud.open	Open	مفتوح	کراوە
 hud.closing	Closing	يُغلق	دادەخرێت
 hud.day_over	Day over	انتهى اليوم	ڕۆژ تەواو بوو
 hud.closed	Closed	مغلق	داخراو
+hud.world_online	Online · code {0}	متصل · الرمز {0}	ئۆنلاین · کۆد {0}
+hud.world_lan	Local network	شبكة محلية	تۆڕی ناوخۆیی
+hud.world_offline	Offline	غير متصل	ئۆفلاین
 sign.open	OPEN	مفتوح	کراوەیە
 sign.closed	CLOSED	مغلق	داخراوە
 session.solo	Solo · saved on this device	فردي · محفوظ على هذا الجهاز	تاکەکەسی · لەسەر ئەم ئامێرە پاشەکەوت دەکرێت
 session.lan_host	Local network · you are the host	شبكة محلية · أنت المضيف	تۆڕی ناوخۆیی · تۆ خانەخوێیت
 session.lan_client	Local network · playing in the host's store	شبكة محلية · تلعب في متجر المضيف	تۆڕی ناوخۆیی · لە فرۆشگای خانەخوێ یاری دەکەیت
 session.online	Online	عبر الإنترنت	ئۆنلاین
+session.online_host	Online · you are the owner · friends join with the invite code	عبر الإنترنت · أنت المالك · ينضم أصدقاؤك برمز الدعوة	ئۆنلاین · تۆ خاوەنیت · هاوڕێکانت بە کۆدی بانگهێشت بەشداری دەکەن
+session.online_client	Online · playing in a friend's store	عبر الإنترنت · تلعب في متجر صديقك	ئۆنلاین · لە فرۆشگای هاوڕێکەت یاری دەکەیت
 btn.price	Price	السعر	نرخ
 pause.save_quit	Save and quit to menu	احفظ واخرج إلى القائمة	پاشەکەوت بکە و بگەڕێوە بۆ لیست
+pause.invite	Invite code: {0}	رمز الدعوة: {0}	کۆدی بانگهێشت: {0}
+pause.players	Players {0}/{1}: {2}	اللاعبون {0}/{1}: {2}	یاریزانان {0}/{1}: {2}
 price.title	Set price	تحديد السعر	دانانی نرخ
 price.cost	Your cost	تكلفتك	تێچووی تۆ
 price.market	Market price	سعر السوق	نرخی بازاڕ
@@ -213,7 +230,9 @@ play.lan_join	Join a store	انضم إلى متجر	بەشداری فرۆشگا�
 play.online	Online	عبر الإنترنت	ئۆنلاین
 play.online_desc	Shared city worlds with other players. Needs internet.	عوالم مدن مشتركة مع لاعبين آخرين. يتطلب إنترنت.	جیهانی شاری هاوبەش لەگەڵ یاریزانانی تر. پێویستی بە ئینتەرنێتە.
 play.online_button	Play online	العب عبر الإنترنت	ئۆنلاین یاری بکە
-play.online_unavailable	Online play is not available yet.	اللعب عبر الإنترنت غير متاح بعد.	یاری ئۆنلاین هێشتا بەردەست نییە.
+play.online_unavailable	Online services can't be reached right now. Local network play still works.	لا يمكن الوصول إلى الخدمات عبر الإنترنت الآن. اللعب على الشبكة المحلية ما زال يعمل.	ئێستا ناتوانرێت بگەیتە خزمەتگوزارییە ئۆنلاینەکان. یاری لە تۆڕی ناوخۆیی هێشتا کار دەکات.
+play.online_checking	Checking the online services…	جارٍ التحقق من الخدمات عبر الإنترنت…	پشکنینی خزمەتگوزارییە ئۆنلاینەکان…
+play.online_players	Online · {0} players in {1} stores right now	متصل · {0} لاعب في {1} متجر الآن	ئۆنلاین · ئێستا {0} یاریزان لە {1} فرۆشگادا
 slots.subtitle	Choose a save slot	اختر خانة حفظ	شوێنێکی پاشەکەوت هەڵبژێرە
 slots.store_name	Store name	اسم المتجر	ناوی فرۆشگا
 slots.title_lan	Host on the local network	الاستضافة على الشبكة المحلية	خانەخوێ لە تۆڕی ناوخۆیی
@@ -225,6 +244,7 @@ slots.continue	Continue	متابعة	بەردەوامبوون
 slots.confirm_new	Sure? Delete it	متأكد؟ احذفه	دڵنیایت؟ بیسڕەوە
 slots.new_over	Start over	ابدأ من جديد	لە سەرەتاوە
 slots.new	New store	متجر جديد	فرۆشگای نوێ
+slots.title_online	Open your store in {0}	افتح متجرك في {0}	فرۆشگاکەت لە {0} بکەرەوە
 lan.title	Join on the local network	انضم عبر الشبكة المحلية	بەشداری لە تۆڕی ناوخۆیی
 lan.subtitle	Stores hosted on your Wi-Fi show up here.	المتاجر المستضافة على شبكتك تظهر هنا.	ئەو فرۆشگایانەی لەسەر وای فایەکەتن لێرە دەردەکەون.
 lan.searching	Looking for stores on your network...	جارٍ البحث عن متاجر على شبكتك...	بەدوای فرۆشگادا دەگەڕێین لە تۆڕەکەتدا...
@@ -371,6 +391,7 @@ chat.mic_offline	Voice chat on this phone needs the internet.	الدردشة ا�
 chat.mic_download_failed	Download failed. Check your internet and tap the mic to try again.	فشل التنزيل. تحقق من الإنترنت واضغط الميكروفون للمحاولة مرة أخرى.	داگرتن سەرکەوتوو نەبوو. ئینتەرنێتەکەت بپشکنە و کرتە لە مایکەکە بکە بۆ دووبارە هەوڵدان.
 chat.mic_unavailable	Voice chat is not available on this device.	الدردشة الصوتية غير متاحة على هذا الجهاز.	چاتی دەنگی لەم ئامێرەدا بەردەست نییە.
 btn.tasks	Tasks	المهام	ئەرکەکان
+btn.chat	Chat	دردشة	چات
 computer.title	Store computer	حاسوب المتجر	کۆمپیوتەری فرۆشگا
 computer.tab_stock	Order stock	طلب البضاعة	داواکردنی کاڵا
 computer.tab_licenses	Licenses	التراخيص	مۆڵەتەکان
@@ -433,6 +454,11 @@ tasks.none	No tasks right now. New tasks come with the next day.	لا توجد �
 tasks.log_empty	No finished tasks yet.	لا توجد مهام منجزة بعد.	هێشتا هیچ ئەرکێک تەواو نەکراوە.
 tasks.footer	Rewards are paid as soon as a task is done.	تُدفع المكافآت فور إنجاز المهمة.	خەڵات یەکسەر دوای تەواوکردنی ئەرک دەدرێت.
 tasks.tracker_title	Today's tasks (Tab)	مهام اليوم (Tab)	ئەرکەکانی ئەمڕۆ (Tab)
+tasks.assign	Give to…	أعطِ لـ…	بیدە بە…
+tasks.assigned	→ {0}	→ {0}	→ {0}
+tasks.assigned_me	→ You	→ أنت	→ تۆ
+tasks.you	you	أنت	تۆ
+tasks.assigned_to_you	New task for you: {0} (from {1})	مهمة جديدة لك: {0} (من {1})	ئەرکی نوێ بۆ تۆ: {0} (لەلایەن {1})
 delivery.marker	House {0} · {1} m	المنزل {0} · {1} م	ماڵی {0} · {1} م
 delivery.tracker	Parcel for house {0} · {1} m · {2} left	طرد للمنزل {0} · {1} م · متبقٍ {2}	بەستە بۆ ماڵی {0} · {1} م · {2} ماوە
 delivery.locked_title	Home delivery is closed	التوصيل للمنازل مغلق	گەیاندن بۆ ماڵان داخراوە
@@ -469,3 +495,20 @@ report.deliveries	Home deliveries	التوصيل للمنازل	گەیاندن �
 report.rewards	Task rewards	مكافآت المهام	خەڵاتی ئەرکەکان
 report.wages	Staff wages	أجور الموظفين	کرێی کارمەندان
 report.investments	Licenses and upgrades	التراخيص والتوسعة	مۆڵەت و فراوانکردن
+
+online.opening	Opening your store online…	جارٍ فتح متجرك عبر الإنترنت…	فرۆشگاکەت بە ئۆنلاین دەکرێتەوە…
+online.joining	Joining the store…	جارٍ الانضمام إلى المتجر…	بەشداری فرۆشگاکە دەکرێت…
+online.error_offline	No connection to the online services. Check your internet.	لا يوجد اتصال بالخدمات عبر الإنترنت. تحقق من الإنترنت.	پەیوەندی بە خزمەتگوزارییە ئۆنلاینەکانەوە نییە. ئینتەرنێتەکەت بپشکنە.
+online.error_world_full	All 10 plots in this city are taken. Try another world.	كل القطع العشر في هذه المدينة محجوزة. جرّب عالماً آخر.	هەموو 10 زەوییەکەی ئەم شارە گیراون. جیهانێکی تر تاقی بکەرەوە.
+online.error_world	The city could not give you a plot right now. Try again in a minute.	تعذّر حجز قطعة أرض لك الآن. حاول مجدداً بعد دقيقة.	ئێستا نەتوانرا زەوییەکت پێ بدرێت. دوای خولەکێک دووبارە هەوڵ بدەرەوە.
+online.error_host	Could not open the store online. Try again.	تعذّر فتح المتجر عبر الإنترنت. حاول مجدداً.	نەتوانرا فرۆشگاکە بە ئۆنلاین بکرێتەوە. دووبارە هەوڵ بدەرەوە.
+online.store_offline	No open store has that code. Check the code, or ask the owner to open the store.	لا يوجد متجر مفتوح بهذا الرمز. تحقق من الرمز أو اطلب من المالك فتح المتجر.	هیچ فرۆشگایەکی کراوە ئەو کۆدەی نییە. کۆدەکە بپشکنە، یان داوا لە خاوەنەکەی بکە فرۆشگاکە بکاتەوە.
+teamchat.send	Send	إرسال	ناردن
+teamchat.placeholder	Message to your team…	رسالة إلى فريقك…	نامە بۆ تیمەکەت…
+teamchat.hint	Enter sends · Esc closes · everyone in the store sees it	Enter للإرسال · Esc للإغلاق · يراها كل من في المتجر	Enter دەینێرێت · Esc دایدەخات · هەموو کەسێک لە فرۆشگاکەدا دەیبینێت
+emote.hi	Hi!	مرحبا!	سڵاو!
+emote.nice	Nice!	حلو!	جوانە!
+emote.haha	Haha!	ههههه!	هاهاها!
+emote.help	Help me!	ساعدني!	یارمەتیم بدە!
+emote.come	Come here!	تعال هنا!	وەرە ئێرە!
+emote.thanks	Thanks!	شكراً!	سوپاس!

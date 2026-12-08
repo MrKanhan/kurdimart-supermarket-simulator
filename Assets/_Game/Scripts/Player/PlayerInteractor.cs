@@ -87,7 +87,7 @@ namespace KurdiMart.Player
 
         void OnAction(PlayerAction action)
         {
-            if (!m_Input.GameplayEnabled || action == PlayerAction.Pause || action == PlayerAction.Tasks)
+            if (!m_Input.GameplayEnabled || action == PlayerAction.Pause || action == PlayerAction.Tasks || action == PlayerAction.Chat)
                 return;
 
             Perform(action, true);

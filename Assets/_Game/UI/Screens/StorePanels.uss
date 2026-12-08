@@ -706,3 +706,29 @@
     font-size: 18px;
     color: #9A6B00;
 }
+
+/* ---------- co-op task assignment ---------- */
+
+.store-panel .task-row__bottom {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+}
+
+.store-panel .task-row__assign {
+    height: 40px;
+    min-height: 40px;
+    margin: 0;
+    padding: 0 14px;
+    font-size: 17px;
+}
+
+.store-panel .task-row__assign--set {
+    background-color: #2F7FD8;
+    color: #FFFFFF;
+}
+
+.store-panel .task-row__assign--mine {
+    background-color: #F2C12E;
+    color: #1E2A22;
+}

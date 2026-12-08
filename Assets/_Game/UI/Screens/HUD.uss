@@ -398,3 +398,81 @@
     padding: 0 18px;
     font-size: 22px;
 }
+
+/* ---------- co-op: team chat (Enter), invite code and players in the pause menu ---------- */
+
+.km-root .touch-chat {
+    right: 236px;
+    width: auto;
+    min-width: 84px;
+    padding: 0 18px;
+    font-size: 22px;
+}
+
+.team-chat {
+    position: absolute;
+    left: 50%;
+    bottom: 150px;
+    width: 720px;
+    translate: -50% 0;
+    padding: 14px 18px;
+    border-radius: 18px;
+    background-color: rgba(10, 58, 34, 0.92);
+}
+
+.team-chat__emotes {
+    flex-direction: row;
+    flex-wrap: wrap;
+    margin-bottom: 10px;
+}
+
+.team-chat__emote {
+    height: 42px;
+    min-height: 42px;
+    margin: 0 6px 6px 0;
+    padding: 0 14px;
+    font-size: 17px;
+}
+
+.team-chat__row {
+    flex-direction: row;
+    align-items: center;
+}
+
+.team-chat__field {
+    flex-grow: 1;
+    margin: 0 10px 0 0;
+}
+
+.team-chat__send {
+    min-width: 140px;
+    margin: 0;
+}
+
+.team-chat__hint {
+    margin-top: 6px;
+    font-size: 16px;
+    color: rgba(255, 248, 231, 0.65);
+}
+
+.pause-invite {
+    margin: 4px 0 6px 0;
+    padding: 8px 16px;
+    border-radius: 12px;
+    background-color: rgba(242, 193, 46, 0.25);
+    font-size: 30px;
+    color: var(--km-yellow);
+    -unity-text-align: middle-center;
+}
+
+.pause-players {
+    margin-bottom: 10px;
+    font-size: 20px;
+    white-space: normal;
+    color: rgba(255, 248, 231, 0.85);
+    -unity-text-align: middle-center;
+}
+
+.task-tracker__line--mine {
+    color: var(--km-yellow);
+}

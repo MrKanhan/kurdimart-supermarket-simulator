@@ -64,6 +64,9 @@ namespace KurdiMart.UI
         Label m_Phase;
         Label m_RegisterStatus;
         Label m_PauseSession;
+        Label m_PauseInvite;
+        Label m_PausePlayers;
+        TeamChatPanel m_TeamChat;
         Label m_BrandName;
         StoreLogoElement m_BrandLogo;
         (string name, int logo) m_LastBrand;
@@ -127,6 +130,7 @@ namespace KurdiMart.UI
             CashRegister.PaymentPanelRequested += OpenPaymentPanel;
             Customer.ChatRequested += OpenChatPanel;
             NpcChatLog.LineAdded += AddFeedLine;
+            NetworkPlayer.ChatReceived += AddTeamLine;
             GameSettings.Changed += ApplyTouchMode;
             BindPlayer(NetworkPlayer.Local);
             ApplyTouchMode();
@@ -143,6 +147,7 @@ namespace KurdiMart.UI
             CashRegister.PaymentPanelRequested -= OpenPaymentPanel;
             Customer.ChatRequested -= OpenChatPanel;
             NpcChatLog.LineAdded -= AddFeedLine;
+            NetworkPlayer.ChatReceived -= AddTeamLine;
             GameSettings.Changed -= ApplyTouchMode;
             m_ChatPanel?.Dispose();
             m_ChatPanel = null;
@@ -191,6 +196,8 @@ namespace KurdiMart.UI
             m_Phase = Require<Label>("phaseLabel");
             m_RegisterStatus = Require<Label>("registerStatus");
             m_PauseSession = Require<Label>("pauseSession");
+            m_PauseInvite = Require<Label>("pauseInvite");
+            m_PausePlayers = Require<Label>("pausePlayers");
             m_BrandName = Require<Label>("brandName");
             m_BrandLogo = new StoreLogoElement { pickingMode = PickingMode.Ignore };
             m_BrandLogo.style.flexGrow = 1f;
@@ -223,7 +230,8 @@ namespace KurdiMart.UI
             m_TaskTrackerList = Require<VisualElement>("taskTrackerList");
             m_DeliveryTracker = Require<Label>("deliveryTracker");
             m_TrackerSignature = int.MinValue;
-            m_Panels = new HudPanel[] { m_PricePanel, m_ComputerPanel, m_TaskPanel, m_PaymentPanel, m_ReportPanel, m_ChatPanel };
+            m_TeamChat = new TeamChatPanel(root.Q("teamChatOverlay"), ApplyFonts);
+            m_Panels = new HudPanel[] { m_PricePanel, m_ComputerPanel, m_TaskPanel, m_PaymentPanel, m_ReportPanel, m_ChatPanel, m_TeamChat };
             foreach (var panel in m_Panels)
                 panel.Closed += ApplyGameplayEnabled;
 
@@ -278,6 +286,7 @@ namespace KurdiMart.UI
 
             Require<Button>("pauseButton").clicked += () => SetPaused(!m_Paused);
             Require<Button>("tasksButton").clicked += ToggleTasks;
+            Require<Button>("teamChatButton").clicked += OpenTeamChat;
         }
 
         void AddActionButton(VisualElement parent, PlayerAction action, string text, string modifierClass, bool holdToRepeat)
@@ -304,6 +313,7 @@ namespace KurdiMart.UI
                 m_WorldInfo.text = m_City != null ? m_City.GetWorldInfoText() : string.Empty;
             if (m_PauseSession != null)
                 m_PauseSession.text = Loc.Get(SessionKey(GameSession.Mode));
+            RefreshPauseInfo();
             m_Settings?.Refresh();
             m_WorldLabels?.RefreshTexts();
             ShelfSection.RefreshAllPriceTags();
@@ -321,8 +331,8 @@ namespace KurdiMart.UI
             {
                 case SessionMode.LanHost: return "session.lan_host";
                 case SessionMode.LanClient: return "session.lan_client";
-                case SessionMode.OnlineHost:
-                case SessionMode.OnlineClient: return "session.online";
+                case SessionMode.OnlineHost: return "session.online_host";
+                case SessionMode.OnlineClient: return "session.online_client";
                 default: return "session.solo";
             }
         }
@@ -521,7 +531,7 @@ namespace KurdiMart.UI
             if (deliveries != null)
                 hasJob = deliveries.TryGetLocalJob(out job);
 
-            var signature = System.HashCode.Combine(board != null ? board.Version : -1, m_LanguageVersion, hasJob, Blocked);
+            var signature = System.HashCode.Combine(board != null ? board.Version : -1, m_LanguageVersion, hasJob, Blocked, NetworkPlayer.All.Count);
             var hide = Blocked || (board == null && !hasJob);
             m_TaskTracker.EnableInClassList(k_Hidden, hide);
             if (hide)
@@ -543,12 +553,17 @@ namespace KurdiMart.UI
                         var task = board.Definition(state.Task);
                         if (task == null || task.Period != TaskPeriod.Daily)
                             continue;
-                        var line = new Label(state.Done
+                        var assignee = TaskPanel.AssigneeName(state);
+                        var mine = state.Assigned && NetworkPlayer.Local != null && state.Assignee == NetworkPlayer.Local.OwnerClientId;
+                        var text = state.Done
                             ? "✓ " + task.Title
-                            : $"{task.Title}  {task.FormatAmount(state.Progress)}/{task.FormatAmount(task.Target)}")
-                        { pickingMode = PickingMode.Ignore };
+                            : $"{task.Title}  {task.FormatAmount(state.Progress)}/{task.FormatAmount(task.Target)}";
+                        if (!state.Done && !string.IsNullOrEmpty(assignee))
+                            text += "  → " + (mine ? Loc.Get("tasks.you") : assignee);
+                        var line = new Label(text) { pickingMode = PickingMode.Ignore };
                         line.AddToClassList("task-tracker__line");
                         line.EnableInClassList("task-tracker__line--done", state.Done);
+                        line.EnableInClassList("task-tracker__line--mine", mine && !state.Done);
                         m_TaskTrackerList.Add(line);
                     }
                 }
@@ -627,13 +642,24 @@ namespace KurdiMart.UI
         const int k_FeedLines = 5;
         const float k_FeedSeconds = 14f;
 
-        void AddFeedLine(ChatLine line)
+        void AddFeedLine(ChatLine line) =>
+            AddFeedText(line.Speaker, line.Text, line.FromNpc ? "chat-feed__line--npc" : "chat-feed__line--player");
+
+        /// <summary>A team chat line or emote from a player in this store.</summary>
+        void AddTeamLine(NetworkPlayer player, string text)
+        {
+            if (player == null)
+                return;
+            AddFeedText(player.DisplayName, text, player == NetworkPlayer.Local ? "chat-feed__line--player" : "chat-feed__line--team");
+        }
+
+        void AddFeedText(string speaker, string text, string modifierClass)
         {
             if (m_ChatFeed == null)
                 return;
-            var label = new Label(line.Speaker + ": " + line.Text) { pickingMode = PickingMode.Ignore };
+            var label = new Label(speaker + ": " + text) { pickingMode = PickingMode.Ignore };
             label.AddToClassList("chat-feed__line");
-            label.AddToClassList(line.FromNpc ? "chat-feed__line--npc" : "chat-feed__line--player");
+            label.AddToClassList(modifierClass);
             m_ChatFeed.Add(label);
             ApplyFonts(label);
             m_FeedLines.Add((label, Time.unscaledTime));
@@ -713,6 +739,13 @@ namespace KurdiMart.UI
                 ToggleTasks();
                 return;
             }
+            if (action == PlayerAction.Chat)
+            {
+                // The Enter that sent a line must not open the chat again.
+                if (m_TeamChat != null && Time.unscaledTime - m_TeamChat.ClosedTime > 0.25f)
+                    OpenTeamChat();
+                return;
+            }
             if (action != PlayerAction.Pause)
                 return;
             if (m_Settings != null && m_Settings.IsOpen)
@@ -721,8 +754,9 @@ namespace KurdiMart.UI
                 return;
             }
             // Escape closes an open panel first (the day report stays until the next day starts).
-            if (m_PricePanel.IsOpen || m_ComputerPanel.IsOpen || m_TaskPanel.IsOpen || m_PaymentPanel.IsOpen || m_ChatPanel.IsOpen)
+            if (m_PricePanel.IsOpen || m_ComputerPanel.IsOpen || m_TaskPanel.IsOpen || m_PaymentPanel.IsOpen || m_ChatPanel.IsOpen || m_TeamChat.IsOpen)
             {
+                m_TeamChat.Close();
                 m_ChatPanel.Close();
                 m_PricePanel.Close();
                 m_ComputerPanel.Close();
@@ -749,9 +783,43 @@ namespace KurdiMart.UI
             ApplyGameplayEnabled();
         }
 
+        /// <summary>Enter / the touch "Chat" button: a line or an emote for the other players.</summary>
+        void OpenTeamChat()
+        {
+            if (m_TeamChat == null || m_TeamChat.IsOpen || Blocked || (m_Settings != null && m_Settings.IsOpen))
+                return;
+            m_TeamChat.Open();
+            ApplyGameplayEnabled();
+        }
+
+        /// <summary>Pause menu: the online invite code and who is in the store.</summary>
+        void RefreshPauseInfo()
+        {
+            if (m_PauseInvite == null || !TextsReady)
+                return;
+            var code = GameNetwork.InviteCode;
+            m_PauseInvite.EnableInClassList(k_Hidden, string.IsNullOrEmpty(code));
+            if (!string.IsNullOrEmpty(code))
+                m_PauseInvite.text = Loc.Format("pause.invite", code);
+
+            var names = new List<string>();
+            foreach (var player in NetworkPlayer.All)
+            {
+                if (player != null && player.IsSpawned)
+                    names.Add(player.DisplayName);
+            }
+            var show = GameSession.Mode != SessionMode.Solo && names.Count > 0;
+            m_PausePlayers.EnableInClassList(k_Hidden, !show);
+            if (show)
+                m_PausePlayers.text = Loc.Format("pause.players", names.Count, GameSession.MaxPlayers, string.Join(" · ", names));
+            ApplyFonts(m_PauseInvite.parent);
+        }
+
         void SetPaused(bool paused)
         {
             m_Paused = paused;
+            if (paused)
+                RefreshPauseInfo();
             m_PauseOverlay?.EnableInClassList(k_Hidden, !paused);
             if (!paused)
                 m_Settings?.Hide();

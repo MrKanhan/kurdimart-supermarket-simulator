@@ -389,6 +389,74 @@
     color: rgba(255, 248, 231, 0.6);
 }
 
+/* ---------- online world: build, join and the stores on its plots ---------- */
+
+.mode-cards--three .mode-card {
+    width: 500px;
+    margin: 0 12px;
+}
+
+.mode-cards--three .mode-card--stores {
+    width: 640px;
+}
+
+.world-stores {
+    max-height: 420px;
+}
+
+.world-stores__empty {
+    margin-top: 8px;
+    font-size: 22px;
+    white-space: normal;
+    color: rgba(255, 248, 231, 0.7);
+}
+
+.store-row {
+    flex-direction: row;
+    align-items: center;
+    margin-bottom: 8px;
+    padding: 8px 12px;
+    border-radius: 12px;
+    background-color: rgba(255, 255, 255, 0.08);
+}
+
+.store-row--mine {
+    background-color: rgba(242, 193, 46, 0.22);
+}
+
+.store-row__logo {
+    width: 52px;
+    height: 52px;
+    margin-right: 12px;
+    flex-shrink: 0;
+}
+
+.store-row__text {
+    flex-grow: 1;
+    flex-shrink: 1;
+}
+
+.store-row__name {
+    font-size: 24px;
+    color: var(--km-cream);
+}
+
+.store-row__info {
+    font-size: 18px;
+    color: rgba(255, 248, 231, 0.7);
+}
+
+.store-row__state {
+    margin-left: 10px;
+    font-size: 18px;
+    color: rgba(255, 248, 231, 0.6);
+    -unity-text-align: middle-right;
+}
+
+.store-row__state--online {
+    color: #9BE3B4;
+}
+
 /* ---------- play modes, save slots, LAN ---------- */
 
 .mode-card--small {

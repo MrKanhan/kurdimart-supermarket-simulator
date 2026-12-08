@@ -16,7 +16,9 @@ namespace KurdiMart.Player
         SetPrice,
         Pause,
         /// <summary>Opens or closes the task board (Tab).</summary>
-        Tasks
+        Tasks,
+        /// <summary>Opens the team chat (Enter).</summary>
+        Chat
     }
 
     /// <summary>
@@ -84,6 +86,7 @@ namespace KurdiMart.Player
             AddButton(PlayerAction.SetPrice, "<Keyboard>/t", "<Gamepad>/buttonNorth");
             AddButton(PlayerAction.Pause, "<Keyboard>/escape", "<Gamepad>/start");
             AddButton(PlayerAction.Tasks, "<Keyboard>/tab", "<Gamepad>/select");
+            AddButton(PlayerAction.Chat, "<Keyboard>/enter", "<Keyboard>/numpadEnter");
         }
 
         void AddButton(PlayerAction action, params string[] bindings)

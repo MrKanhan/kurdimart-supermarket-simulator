@@ -57,6 +57,7 @@
             <ui:VisualElement name="actionButtons" class="action-buttons" picking-mode="Ignore" />
             <ui:Button name="pauseButton" text="II" class="touch-pause km-bold" />
             <ui:Button name="tasksButton" text="#btn.tasks" class="touch-pause touch-tasks km-bold" />
+            <ui:Button name="teamChatButton" text="#btn.chat" class="touch-pause touch-chat km-bold" />
         </ui:VisualElement>
 
         <!-- Shown until this device's player has spawned in the store. -->
@@ -200,10 +201,22 @@
             </ui:VisualElement>
         </ui:VisualElement>
 
+        <!-- Team chat (Enter): a line to every player in the store, and quick emotes. -->
+        <ui:VisualElement name="teamChatOverlay" class="team-chat hidden">
+            <ui:VisualElement name="teamChatEmotes" class="team-chat__emotes" />
+            <ui:VisualElement class="team-chat__row">
+                <ui:TextField name="teamChatField" class="km-input team-chat__field" />
+                <ui:Button name="teamChatSend" text="#teamchat.send" class="km-button km-button--primary km-bold team-chat__send" />
+            </ui:VisualElement>
+            <ui:Label text="#teamchat.hint" class="team-chat__hint" />
+        </ui:VisualElement>
+
         <ui:VisualElement name="pauseOverlay" class="overlay hidden">
             <ui:VisualElement class="km-panel pause-panel">
                 <ui:Label text="#pause.title" class="km-title km-bold" />
                 <ui:Label name="pauseSession" class="panel-subtitle" />
+                <ui:Label name="pauseInvite" class="pause-invite km-bold hidden" />
+                <ui:Label name="pausePlayers" class="pause-players hidden" />
                 <ui:Button name="resumeButton" text="#pause.resume" class="km-button km-button--primary km-bold" />
                 <ui:Button name="pauseSettingsButton" text="#menu.settings" class="km-button" />
                 <ui:Button name="mainMenuButton" text="#pause.save_quit" class="km-button km-button--ghost" />

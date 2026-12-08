@@ -6,7 +6,7 @@ namespace KurdiMart.World
     /// <summary>
     /// Entry point of the City scene: knows the plots and which one is the player's store.
     /// Players are spawned by the network PlayerSpawner at the store's spawn point.
-    /// Until the online world backend exists (Phase 5/6) the store is always plot 1.
+    /// The store is built on the first plot; online, the HUD shows the plot claimed in the world directory.
     /// </summary>
     public sealed class CitySceneController : MonoBehaviour
     {
@@ -29,13 +29,23 @@ namespace KurdiMart.World
             return null;
         }
 
-        /// <summary>Localized "Erbil · Plot 1 · Offline" text for the HUD.</summary>
+        /// <summary>Localized "Erbil · Plot 3 · Online · code K7M2QX" text for the HUD.</summary>
         public string GetWorldInfoText()
         {
             var world = m_Worlds != null ? m_Worlds.Find(WorldSession.WorldId) : null;
             var worldName = world != null ? Loc.Get(world.NameKey) : WorldSession.WorldId.ToString();
-            var plotNumber = PlayerPlot != null ? PlayerPlot.PlotNumber : WorldSession.PlotNumber;
-            return Loc.Format("hud.world_info", worldName, plotNumber);
+            var mode = Net.GameSession.Mode;
+            var online = mode == Net.SessionMode.OnlineHost || mode == Net.SessionMode.OnlineClient;
+            // Online stores use the plot claimed in the world; on this device the store always stands on the first plot.
+            var plotNumber = online || PlayerPlot == null ? WorldSession.PlotNumber : PlayerPlot.PlotNumber;
+            string status;
+            if (online)
+                status = Loc.Format("hud.world_online", WorldSession.InviteCode);
+            else if (mode == Net.SessionMode.LanHost || mode == Net.SessionMode.LanClient)
+                status = Loc.Get("hud.world_lan");
+            else
+                status = Loc.Get("hud.world_offline");
+            return Loc.Format("hud.world_info", worldName, plotNumber, status);
         }
     }
 }

@@ -147,7 +147,7 @@
                 <ui:Label name="modeWorldName" class="screen-title km-bold" />
                 <ui:Label text="#mode.title" class="screen-subtitle" />
             </ui:VisualElement>
-            <ui:VisualElement class="mode-cards">
+            <ui:VisualElement class="mode-cards mode-cards--three">
                 <ui:VisualElement class="km-panel mode-card">
                     <ui:Label text="+" class="mode-card__icon km-bold" />
                     <ui:Label text="#mode.build" class="mode-card__title km-bold" />
@@ -161,6 +161,12 @@
                     <ui:TextField name="inviteCodeField" class="km-input" max-length="6" />
                     <ui:Button name="joinButton" text="#mode.join_button" class="km-button km-bold" />
                     <ui:Label name="joinMessage" class="join-message hidden" />
+                </ui:VisualElement>
+                <ui:VisualElement class="km-panel mode-card mode-card--stores">
+                    <ui:Label text="#mode.stores" class="mode-card__title km-bold" />
+                    <ui:Label text="#mode.stores_desc" class="mode-card__desc" />
+                    <ui:ScrollView name="worldStores" class="world-stores" />
+                    <ui:Label name="worldStoresEmpty" class="world-stores__empty" />
                 </ui:VisualElement>
             </ui:VisualElement>
             <ui:VisualElement class="screen-footer">

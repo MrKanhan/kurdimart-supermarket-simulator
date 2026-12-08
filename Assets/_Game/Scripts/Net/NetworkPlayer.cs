@@ -1,6 +1,8 @@
 using System;
 using System.Collections.Generic;
 using KurdiMart.Core;
+using KurdiMart.Dialogue;
+using KurdiMart.Localization;
 using KurdiMart.Player;
 using KurdiMart.World;
 using Unity.Collections;
@@ -13,10 +15,17 @@ namespace KurdiMart.Net
     /// One player in the store. The owner moves it (owner-authoritative NetworkTransform) and runs
     /// input, camera and interaction; everyone else sees a simple avatar with a name tag.
     /// Game actions (place products, scan, pay ...) are sent to the host as RPCs on the target objects.
+    /// Team chat and emotes go through the host to everyone and show over the player's head.
     /// </summary>
     public sealed class NetworkPlayer : NetworkBehaviour
     {
         const float k_PitchSendThreshold = 1.5f;
+        public const int MaxChatLength = 120;
+        const float k_ChatCooldown = 0.6f;
+        const float k_BubbleSeconds = 5f;
+
+        /// <summary>Localization keys of the quick emotes (index = emote id).</summary>
+        public static readonly string[] EmoteKeys = { "emote.hi", "emote.nice", "emote.haha", "emote.help", "emote.come", "emote.thanks" };
 
         [SerializeField] PlayerInputReader m_Input;
         [SerializeField] FirstPersonController m_Controller;
@@ -48,6 +57,12 @@ namespace KurdiMart.Net
         /// <summary>Raised when this device's own player appears (or null when it goes away).</summary>
         public static event Action<NetworkPlayer> LocalChanged;
 
+        /// <summary>Raised on every device when a player sends a chat line (player, text).</summary>
+        public static event Action<NetworkPlayer, string> ChatReceived;
+
+        float m_LastChatTime = -99f;
+        float m_BubbleTimer;
+
         public PlayerInputReader Input => m_Input;
         public FirstPersonController Controller => m_Controller;
         public PlayerInteractor Interactor => m_Interactor;
@@ -61,6 +76,7 @@ namespace KurdiMart.Net
             s_All.Clear();
             Local = null;
             LocalChanged = null;
+            ChatReceived = null;
         }
 
         public static NetworkPlayer Find(ulong clientId)
@@ -132,6 +148,103 @@ namespace KurdiMart.Net
                 var target = Quaternion.Euler(m_Pitch.Value, 0f, 0f);
                 m_CameraRoot.localRotation = Quaternion.Slerp(m_CameraRoot.localRotation, target, Time.deltaTime * 12f);
             }
+
+            if (m_BubbleTimer > 0f)
+            {
+                m_BubbleTimer -= Time.deltaTime;
+                if (m_BubbleTimer <= 0f)
+                    OnNameChanged(default, m_DisplayName.Value);
+            }
+        }
+
+        // ---------- team chat and emotes ----------
+
+        /// <summary>Owner: sends a chat line to everyone in the store.</summary>
+        public void SendChat(string text)
+        {
+            text = CleanChat(text);
+            if (!IsOwner || string.IsNullOrEmpty(text))
+                return;
+            var message = new FixedString512Bytes();
+            message.CopyFromTruncated(text);
+            ChatServerRpc(message);
+        }
+
+        /// <summary>Owner: shows a quick emote ("Hi!", "Help!") to everyone.</summary>
+        public void SendEmote(int emote)
+        {
+            if (IsOwner && emote >= 0 && emote < EmoteKeys.Length)
+                EmoteServerRpc((byte)emote);
+        }
+
+        [Rpc(SendTo.Server)]
+        void ChatServerRpc(FixedString512Bytes message, RpcParams rpcParams = default)
+        {
+            // Only the player's own device may speak for it, and not faster than the cooldown.
+            if (rpcParams.Receive.SenderClientId != OwnerClientId || Time.unscaledTime - m_LastChatTime < k_ChatCooldown)
+                return;
+            var text = CleanChat(message.ToString());
+            if (string.IsNullOrEmpty(text))
+                return;
+            m_LastChatTime = Time.unscaledTime;
+            var clean = new FixedString512Bytes();
+            clean.CopyFromTruncated(text);
+            ChatClientRpc(clean);
+        }
+
+        [Rpc(SendTo.Everyone)]
+        void ChatClientRpc(FixedString512Bytes message)
+        {
+            var text = message.ToString();
+            if (GameSettings.ProfanityFilter)
+                text = ProfanityFilter.Mask(text);
+            ChatReceived?.Invoke(this, text);
+            ShowBubble(text);
+        }
+
+        [Rpc(SendTo.Server)]
+        void EmoteServerRpc(byte emote, RpcParams rpcParams = default)
+        {
+            if (rpcParams.Receive.SenderClientId != OwnerClientId || emote >= EmoteKeys.Length
+                || Time.unscaledTime - m_LastChatTime < k_ChatCooldown)
+                return;
+            m_LastChatTime = Time.unscaledTime;
+            EmoteClientRpc(emote);
+        }
+
+        [Rpc(SendTo.Everyone)]
+        void EmoteClientRpc(byte emote)
+        {
+            // Every device shows the emote in its own language.
+            var text = Loc.Get(EmoteKeys[emote]);
+            ChatReceived?.Invoke(this, text);
+            ShowBubble(text);
+        }
+
+        void ShowBubble(string text)
+        {
+            if (m_NameTag == null)
+                return;
+            var shortText = text.Length > 48 ? text.Substring(0, 47) + "…" : text;
+            m_NameTag.SetText(DisplayName + "\n« " + shortText + " »");
+            m_BubbleTimer = k_BubbleSeconds;
+        }
+
+        /// <summary>One line, no rich-text tags, at most <see cref="MaxChatLength"/> characters.</summary>
+        public static string CleanChat(string text)
+        {
+            if (string.IsNullOrWhiteSpace(text))
+                return string.Empty;
+            var builder = new System.Text.StringBuilder(Mathf.Min(text.Length, MaxChatLength));
+            foreach (var c in text.Trim())
+            {
+                if (char.IsControl(c) || c == '<' || c == '>')
+                    continue;
+                builder.Append(c);
+                if (builder.Length >= MaxChatLength)
+                    break;
+            }
+            return builder.ToString().Trim();
         }
 
         static float NormalizedPitch(float angle) => angle > 180f ? angle - 360f : angle;

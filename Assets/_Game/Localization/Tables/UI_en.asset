@@ -127,7 +127,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 3387940874
-    m_Localized: Enter the 6-character invite code that the owner gave you.
+    m_Localized: Enter the 6-character invite code the owner gave you. The owner's store must be open.
     m_Metadata:
       m_Items: []
   - m_Id: 3387940875
@@ -147,7 +147,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 3387940879
-    m_Localized: 'Online worlds are not live yet: for now you play in your own store on this device.'
+    m_Localized: Your store is saved on this device and in the cloud. A store that stays closed for 7 days is removed from the city map.
     m_Metadata:
       m_Items: []
   - m_Id: 3387940880
@@ -215,11 +215,11 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 3392135168
-    m_Localized: "WASD move \xB7 Shift run \xB7 E use \xB7 Left click place \xB7 Right click take back \xB7 R open box \xB7 G put down \xB7 T price \xB7 Tab tasks \xB7 Esc menu"
+    m_Localized: "WASD move \xB7 Shift run \xB7 E use \xB7 Left click place \xB7 Right click take back \xB7 R open box \xB7 G put down \xB7 T price \xB7 Tab tasks \xB7 Enter chat \xB7 Esc menu"
     m_Metadata:
       m_Items: []
   - m_Id: 3392135169
-    m_Localized: "{0} \xB7 Plot {1} \xB7 Offline"
+    m_Localized: "{0} \xB7 Plot {1} \xB7 {2}"
     m_Metadata:
       m_Items: []
   - m_Id: 3392135170
@@ -891,7 +891,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 18838132350977
-    m_Localized: Online play is not available yet.
+    m_Localized: Online services can't be reached right now. Local network play still works.
     m_Metadata:
       m_Items: []
   - m_Id: 18838132350978
@@ -2776,6 +2776,178 @@ MonoBehaviour:
       m_Items: []
   - m_Id: 108514126061625
     m_Localized: Licenses and upgrades
+    m_Metadata:
+      m_Items: []
+  - m_Id: 118772596727808
+    m_Localized: "{0}/{1} plots taken \xB7 {2} open now"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 118772684808192
+    m_Localized: "{0}/{1} plots taken \xB7 your store is here"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 118772684808193
+    m_Localized: Stores in this city
+    m_Metadata:
+      m_Items: []
+  - m_Id: 118772684808194
+    m_Localized: Join an open store with its owner's invite code.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 118772684808195
+    m_Localized: "Loading the stores\u2026"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 118772684808196
+    m_Localized: Could not load the stores. Check your internet.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 118772684808197
+    m_Localized: 'No stores yet. Every plot is free: be the first!'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 118772684808198
+    m_Localized: "Plot {0} \xB7 {1}"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 118772684808199
+    m_Localized: "Plot {0} \xB7 your store"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 118772684808200
+    m_Localized: "\u25CF Open \xB7 {0} playing"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 118772684808201
+    m_Localized: "Closed \xB7 {0}/7 days"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 118772684808202
+    m_Localized: "Online \xB7 code {0}"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 118772684808203
+    m_Localized: Local network
+    m_Metadata:
+      m_Items: []
+  - m_Id: 118772684808204
+    m_Localized: Offline
+    m_Metadata:
+      m_Items: []
+  - m_Id: 118772684808205
+    m_Localized: 'Invite code: {0}'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 118772684808206
+    m_Localized: 'Players {0}/{1}: {2}'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 118772684808207
+    m_Localized: "Checking the online services\u2026"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 118772684808208
+    m_Localized: "Online \xB7 {0} players in {1} stores right now"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 118772684808209
+    m_Localized: Open your store in {0}
+    m_Metadata:
+      m_Items: []
+  - m_Id: 118772697391104
+    m_Localized: Chat
+    m_Metadata:
+      m_Items: []
+  - m_Id: 118772701585408
+    m_Localized: "Give to\u2026"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 118772701585409
+    m_Localized: "\u2192 {0}"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 118772701585410
+    m_Localized: "\u2192 You"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 118772701585411
+    m_Localized: you
+    m_Metadata:
+      m_Items: []
+  - m_Id: 118772701585412
+    m_Localized: 'New task for you: {0} (from {1})'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 118772701585413
+    m_Localized: "Opening your store online\u2026"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 118772701585414
+    m_Localized: "Joining the store\u2026"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 118772701585415
+    m_Localized: No connection to the online services. Check your internet.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 118772701585416
+    m_Localized: All 10 plots in this city are taken. Try another world.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 118772701585417
+    m_Localized: The city could not give you a plot right now. Try again in a minute.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 118772701585418
+    m_Localized: Could not open the store online. Try again.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 118772701585419
+    m_Localized: No open store has that code. Check the code, or ask the owner to open the store.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 118772701585420
+    m_Localized: Send
+    m_Metadata:
+      m_Items: []
+  - m_Id: 118772701585421
+    m_Localized: "Message to your team\u2026"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 118772701585422
+    m_Localized: "Enter sends \xB7 Esc closes \xB7 everyone in the store sees it"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 118772701585423
+    m_Localized: Hi!
+    m_Metadata:
+      m_Items: []
+  - m_Id: 118772701585424
+    m_Localized: Nice!
+    m_Metadata:
+      m_Items: []
+  - m_Id: 118772701585425
+    m_Localized: Haha!
+    m_Metadata:
+      m_Items: []
+  - m_Id: 118772701585426
+    m_Localized: Help me!
+    m_Metadata:
+      m_Items: []
+  - m_Id: 118772701585427
+    m_Localized: Come here!
+    m_Metadata:
+      m_Items: []
+  - m_Id: 118772701585428
+    m_Localized: Thanks!
+    m_Metadata:
+      m_Items: []
+  - m_Id: 119527999266816
+    m_Localized: "Online \xB7 you are the owner \xB7 friends join with the invite code"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 119528074764288
+    m_Localized: "Online \xB7 playing in a friend's store"
     m_Metadata:
       m_Items: []
   references:
