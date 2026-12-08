@@ -394,6 +394,16 @@ namespace KurdiMart.EditorTools
             KMUtil.Set(look, "m_RightArm", armR);
             KMUtil.Set(look, "m_Body", b);
             KMUtil.Set(look, "m_Bubble", bubble);
+
+            // Realistic avatar (Rocketbox), shown instead of the placeholder body when available.
+            var library = AssetDatabase.LoadAssetAtPath<CharacterLibrary>(KMPaths.ScriptableObjects + "/CharacterLibrary.asset");
+            if (library != null)
+            {
+                var avatarRoot = KMShapes.Group(root.transform, "Avatar", Vector3.zero);
+                KMUtil.Set(look, "m_Library", library);
+                KMUtil.Set(look, "m_AvatarRoot", avatarRoot.transform);
+                KMUtil.Set(look, "m_PlaceholderBody", bodyGo);
+            }
             return (look, bubble);
         }
 
@@ -532,6 +542,10 @@ namespace KurdiMart.EditorTools
             var dayGo = new GameObject("DayCycle");
             var day = dayGo.AddComponent<DayLighting>();
             KMUtil.Set(day, "m_Sun", sun);
+            KMUtil.Set(day, "m_Sky", RenderSettings.skybox);
+            KMUtil.Set(day, "m_DaySky", KMRealistic.Sky(KMRealistic.SkyDay));
+            KMUtil.Set(day, "m_SunsetSky", KMRealistic.Sky(KMRealistic.SkySunset));
+            KMUtil.Set(day, "m_NightSky", KMRealistic.Sky(KMRealistic.SkyNight));
             KMUtil.Edit(day, so =>
             {
                 var gradient = new Gradient();
@@ -608,6 +622,13 @@ namespace KurdiMart.EditorTools
             RenderSettings.sun = sun;
 
             RenderSettings.skybox = SkyMaterial();
+            var daySky = KMRealistic.Sky(KMRealistic.SkyDay);
+            if (daySky != null)
+            {
+                RenderSettings.defaultReflectionMode = DefaultReflectionMode.Custom;
+                RenderSettings.customReflectionTexture = daySky;
+                RenderSettings.reflectionIntensity = 1f;
+            }
             RenderSettings.ambientMode = AmbientMode.Trilight;
             RenderSettings.ambientSkyColor = new Color(0.72f, 0.80f, 0.92f);
             RenderSettings.ambientEquatorColor = new Color(0.62f, 0.64f, 0.62f);
@@ -628,20 +649,24 @@ namespace KurdiMart.EditorTools
         static Material SkyMaterial()
         {
             KMUtil.EnsureFolder(KMPaths.Rendering);
+            // HDRI sky that DayLighting crossfades (day, sunset, night).
+            var shader = Shader.Find("KurdiMart/SkyBlend");
+            if (shader == null)
+                return RenderSettings.skybox;
             var material = AssetDatabase.LoadAssetAtPath<Material>(KMPaths.SkyboxMaterial);
             if (material == null)
             {
-                var shader = Shader.Find("Skybox/Procedural");
-                if (shader == null)
-                    return RenderSettings.skybox;
                 material = new Material(shader) { name = "KM_Sky" };
                 AssetDatabase.CreateAsset(material, KMPaths.SkyboxMaterial);
             }
-            material.SetFloat("_SunSize", 0.04f);
-            material.SetFloat("_AtmosphereThickness", 0.8f);
-            material.SetColor("_SkyTint", new Color(0.42f, 0.62f, 0.9f));
-            material.SetColor("_GroundColor", new Color(0.55f, 0.58f, 0.52f));
-            material.SetFloat("_Exposure", 1.25f);
+            material.shader = shader;
+            var day = KMRealistic.Sky(KMRealistic.SkyDay);
+            material.SetTexture("_TexA", day);
+            material.SetTexture("_TexB", day);
+            material.SetFloat("_Blend", 0f);
+            material.SetFloat("_Exposure", 1f);
+            material.SetFloat("_Rotation", 0f);
+            material.SetColor("_Tint", Color.white);
             EditorUtility.SetDirty(material);
             return material;
         }
@@ -657,21 +682,25 @@ namespace KurdiMart.EditorTools
             }
 
             var tonemapping = GetOrAdd<Tonemapping>(profile);
-            tonemapping.mode.Override(TonemappingMode.Neutral);
+            // Filmic look for the realistic art.
+            tonemapping.mode.Override(TonemappingMode.ACES);
 
             var bloom = GetOrAdd<Bloom>(profile);
-            bloom.threshold.Override(1f);
-            bloom.intensity.Override(0.35f);
-            bloom.scatter.Override(0.6f);
+            bloom.threshold.Override(1.1f);
+            bloom.intensity.Override(0.25f);
+            bloom.scatter.Override(0.65f);
 
             var color = GetOrAdd<ColorAdjustments>(profile);
-            color.postExposure.Override(0.15f);
-            color.contrast.Override(6f);
-            color.saturation.Override(12f);
+            color.postExposure.Override(0.35f);
+            color.contrast.Override(8f);
+            color.saturation.Override(6f);
+
+            var white = GetOrAdd<WhiteBalance>(profile);
+            white.temperature.Override(4f);
 
             var vignette = GetOrAdd<Vignette>(profile);
-            vignette.intensity.Override(0.18f);
-            vignette.smoothness.Override(0.4f);
+            vignette.intensity.Override(0.2f);
+            vignette.smoothness.Override(0.45f);
 
             EditorUtility.SetDirty(profile);
             AssetDatabase.SaveAssets();

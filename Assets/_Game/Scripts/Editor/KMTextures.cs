@@ -52,29 +52,54 @@ namespace KurdiMart.EditorTools
         });
 
         /// <summary>3 x 3 m facade tile: wall color with one framed window (one floor).</summary>
+        const int k_FacadeSize = 512;
+
+        /// <summary>
+        /// A 3 m x 3 m facade cell with one window. Alpha = smoothness (glass 0.9, frame 0.45,
+        /// plaster 0.12); the wall itself stays a flat color so a realistic detail map can add texture.
+        /// </summary>
         public static Texture2D Facade(string name, Color wall)
         {
-            return Make("tex_facade_" + name, (x, y, rnd) =>
+            return Make("tex_facade2_" + name, k_FacadeSize, (x, y, rnd) =>
             {
-                // Window: 1.2 m wide, 1.5 m tall, from 0.9 m to 2.4 m above the floor.
-                var u = x / (float)k_Size * 3f;
-                var v = y / (float)k_Size * 3f;
-                var inX = u > 0.9f && u < 2.1f;
-                var inY = v > 0.9f && v < 2.4f;
-                var frameX = u > 0.84f && u < 2.16f;
-                var frameY = v > 0.84f && v < 2.46f;
-                if (inX && inY)
+                var cell = FacadeCell(x, y);
+                switch (cell)
                 {
-                    // Glass with a soft diagonal reflection.
-                    var reflect = Mathf.Abs(((u - 0.9f) + (v - 0.9f)) % 0.9f - 0.45f) < 0.08f ? 0.12f : 0f;
-                    return new Color(0.22f + reflect, 0.36f + reflect, 0.50f + reflect);
+                    case 2:
+                    {
+                        // Glass with a soft diagonal reflection.
+                        var u = x / (float)k_FacadeSize * 3f;
+                        var v = y / (float)k_FacadeSize * 3f;
+                        var reflect = Mathf.Abs(((u - 0.9f) + (v - 0.9f)) % 0.9f - 0.45f) < 0.08f ? 0.1f : 0f;
+                        return new Color(0.16f + reflect, 0.24f + reflect, 0.30f + reflect, 0.9f);
+                    }
+                    case 1:
+                        return new Color(0.93f, 0.93f, 0.91f, 0.45f);
+                    default:
+                        return new Color(wall.r, wall.g, wall.b, 0.12f);
                 }
-                if (frameX && frameY)
-                    return new Color(0.96f, 0.96f, 0.94f);
-                if (v > 0.74f && v < 0.84f && u > 0.76f && u < 2.24f)
-                    return new Color(0.90f, 0.90f, 0.88f); // window sill
-                return Noise(wall, rnd, 0.018f);
             });
+        }
+
+        /// <summary>White on the plaster, black on windows and frames (detail mask for every facade).</summary>
+        public static Texture2D FacadeMask() => Make("tex_facade2_mask", k_FacadeSize, (x, y, rnd) =>
+        {
+            var wall = FacadeCell(x, y) == 0 ? 1f : 0f;
+            return new Color(wall, wall, wall, wall);
+        });
+
+        /// <summary>0 = wall, 1 = frame or sill, 2 = glass (window 1.2 m x 1.5 m, 0.9 m above the floor).</summary>
+        static int FacadeCell(int x, int y)
+        {
+            var u = x / (float)k_FacadeSize * 3f;
+            var v = y / (float)k_FacadeSize * 3f;
+            if (u > 0.9f && u < 2.1f && v > 0.9f && v < 2.4f)
+                return 2;
+            if (u > 0.84f && u < 2.16f && v > 0.84f && v < 2.46f)
+                return 1;
+            if (v > 0.74f && v < 0.84f && u > 0.76f && u < 2.24f)
+                return 1;
+            return 0;
         }
 
         static Color Noise(Color c, Random rnd, float amount)
@@ -83,7 +108,9 @@ namespace KurdiMart.EditorTools
             return new Color(Mathf.Clamp01(c.r + n), Mathf.Clamp01(c.g + n), Mathf.Clamp01(c.b + n), 1f);
         }
 
-        static Texture2D Make(string name, Func<int, int, Random, Color> pixel)
+        static Texture2D Make(string name, Func<int, int, Random, Color> pixel) => Make(name, k_Size, pixel);
+
+        static Texture2D Make(string name, int size, Func<int, int, Random, Color> pixel)
         {
             KMUtil.EnsureFolder(KMPaths.Textures);
             var path = $"{KMPaths.Textures}/{name}.png";
@@ -92,12 +119,12 @@ namespace KurdiMart.EditorTools
                 return existing;
 
             var rnd = new Random(name.GetHashCode());
-            var texture = new Texture2D(k_Size, k_Size, TextureFormat.RGBA32, false);
-            var pixels = new Color[k_Size * k_Size];
-            for (var y = 0; y < k_Size; y++)
+            var texture = new Texture2D(size, size, TextureFormat.RGBA32, false);
+            var pixels = new Color[size * size];
+            for (var y = 0; y < size; y++)
             {
-                for (var x = 0; x < k_Size; x++)
-                    pixels[y * k_Size + x] = pixel(x, y, rnd);
+                for (var x = 0; x < size; x++)
+                    pixels[y * size + x] = pixel(x, y, rnd);
             }
             texture.SetPixels(pixels);
             texture.Apply();
@@ -110,7 +137,9 @@ namespace KurdiMart.EditorTools
             importer.filterMode = FilterMode.Bilinear;
             importer.mipmapEnabled = true;
             importer.anisoLevel = 4;
-            importer.maxTextureSize = 256;
+            importer.alphaSource = TextureImporterAlphaSource.FromInput;
+            importer.alphaIsTransparency = false;
+            importer.maxTextureSize = Mathf.Max(256, size);
             importer.SaveAndReimport();
             return AssetDatabase.LoadAssetAtPath<Texture2D>(path);
         }

@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using KurdiMart.Audio;
 using KurdiMart.Economy;
 using KurdiMart.Interaction;
 using KurdiMart.Localization;
@@ -109,6 +110,7 @@ namespace KurdiMart.Cleaning
         {
             if (!IsServer || !IsSpawned)
                 return;
+            StoreState.Instance?.ServerPlaySound(SoundId.Mop, transform.position);
             if (m_Dirt.Value > 1)
             {
                 m_Dirt.Value--;

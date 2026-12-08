@@ -1,5 +1,6 @@
 using System.Collections;
 using System.Collections.Generic;
+using KurdiMart.Audio;
 using KurdiMart.Interaction;
 using KurdiMart.Localization;
 using KurdiMart.Net;
@@ -239,6 +240,7 @@ namespace KurdiMart.Inventory
             if (m_Holder.Value != rpcParams.Receive.SenderClientId || m_NetCount.Value > 0)
                 return;
             m_Holder.Value = NoHolder;
+            Economy.StoreState.Instance?.ServerPlaySound(SoundId.TrashBag, transform.position);
             NetworkObject.Despawn();
         }
 
@@ -307,6 +309,8 @@ namespace KurdiMart.Inventory
 
         void OnOpenChanged(bool previous, bool current)
         {
+            if (current && !previous)
+                GameAudio.Play(SoundId.BoxOpen, transform.position);
             SetFlaps(current, false);
             RebuildContentVisuals();
         }
@@ -395,7 +399,14 @@ namespace KurdiMart.Inventory
 
         // ---------- holding ----------
 
-        void OnHolderChanged(ulong previous, ulong current) => ApplyHolder();
+        void OnHolderChanged(ulong previous, ulong current)
+        {
+            if (previous == NoHolder && current != NoHolder)
+                GameAudio.Play(SoundId.BoxPickUp, transform.position, 0.8f);
+            else if (previous != NoHolder && current == NoHolder)
+                GameAudio.Play(SoundId.BoxDrop, transform.position, 0.6f);
+            ApplyHolder();
+        }
 
         void ApplyHolder()
         {

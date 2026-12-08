@@ -1,3 +1,4 @@
+using KurdiMart.Audio;
 using UnityEngine;
 
 namespace KurdiMart.Player
@@ -52,7 +53,21 @@ namespace KurdiMart.Player
             m_VerticalSpeed += m_Gravity * deltaTime;
 
             m_Controller.Move((m_PlanarVelocity + Vector3.up * m_VerticalSpeed) * deltaTime);
+
+            // Footsteps: one every 0.7 m walked on the ground (a bit further apart when running).
+            if (m_Controller.isGrounded)
+            {
+                m_StepDistance += m_PlanarVelocity.magnitude * deltaTime;
+                var stride = m_PlanarVelocity.magnitude > m_WalkSpeed * 1.2f ? 0.95f : 0.7f;
+                if (m_StepDistance >= stride)
+                {
+                    m_StepDistance = 0f;
+                    GameAudio.Play(SoundId.Footstep, null, 0.8f);
+                }
+            }
         }
+
+        float m_StepDistance;
 
         /// <summary>Moves the player without the CharacterController fighting the change.</summary>
         public void Teleport(Vector3 position, float yaw)

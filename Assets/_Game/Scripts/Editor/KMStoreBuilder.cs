@@ -713,6 +713,7 @@ namespace KurdiMart.EditorTools
             KMShapes.Cylinder(bin.transform, "Bin", Vector3.zero, 0.55f, 0.85f, KMPalette.TrashBin, true);
             KMShapes.Cylinder(bin.transform, "Rim", new Vector3(0f, 0.85f, 0f), 0.6f, 0.05f, KMPalette.Dark);
             bin.AddComponent<TrashBin>();
+            KMProps.Place(KMProps.Model(KMProps.WetFloorSign), interior, new Vector3(-7.4f, FloorTop, 5.2f), 30f);
         }
     }
 }

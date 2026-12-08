@@ -3,15 +3,12 @@ using UnityEngine;
 namespace KurdiMart.Core
 {
     /// <summary>
-    /// Maps the Low/Medium/High setting onto the project's quality levels
-    /// ("PC" = High, "Mobile" = Medium and Low). Per-camera extras for Low
-    /// (no shadows, no post-processing) are applied by CameraQualityApplier.
+    /// Maps the Low/Medium/High setting onto the project's quality levels of the same names
+    /// (each with its own URP asset: see KurdiMart > Setup Quality Levels). Per-camera extras
+    /// (anti-aliasing, post-processing on Low) are applied by CameraQualityApplier.
     /// </summary>
     public static class GraphicsApplier
     {
-        const string k_HighLevel = "PC";
-        const string k_MobileLevel = "Mobile";
-
         static bool s_Initialized;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
@@ -30,17 +27,27 @@ namespace KurdiMart.Core
         public static void Apply()
         {
             var preset = GameSettings.Graphics;
-            var level = FindLevel(preset == GraphicsPreset.High ? k_HighLevel : k_MobileLevel, preset == GraphicsPreset.High);
+            var level = preset switch
+            {
+                GraphicsPreset.Low => FindLevel("Low", "Mobile", false),
+                GraphicsPreset.Medium => FindLevel("Medium", "Mobile", false),
+                _ => FindLevel("High", "PC", true)
+            };
             if (level >= 0 && QualitySettings.GetQualityLevel() != level)
                 QualitySettings.SetQualityLevel(level, true);
         }
 
-        static int FindLevel(string levelName, bool preferHighest)
+        static int FindLevel(string levelName, string oldName, bool preferHighest)
         {
             var names = QualitySettings.names;
             for (var i = 0; i < names.Length; i++)
             {
                 if (names[i] == levelName)
+                    return i;
+            }
+            for (var i = 0; i < names.Length; i++)
+            {
+                if (names[i] == oldName)
                     return i;
             }
 

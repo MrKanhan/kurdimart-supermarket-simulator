@@ -3,6 +3,7 @@ using System.Collections;
 using System.Collections.Generic;
 using System.Threading;
 using System.Threading.Tasks;
+using KurdiMart.Audio;
 using KurdiMart.Checkout;
 using KurdiMart.Core;
 using KurdiMart.Dialogue;
@@ -91,6 +92,27 @@ namespace KurdiMart.Customers
 
         public static int ActiveCount => s_All.Count;
         public static IReadOnlyList<Customer> All => s_All;
+
+        public CustomerLook Look => m_Look;
+
+        /// <summary>The customer closest to a point within a radius, or null.</summary>
+        public static Customer NearestTo(Vector3 position, float radius)
+        {
+            Customer best = null;
+            var bestDistance = radius * radius;
+            foreach (var customer in s_All)
+            {
+                if (customer == null)
+                    continue;
+                var d = (customer.transform.position - position).sqrMagnitude;
+                if (d < bestDistance)
+                {
+                    best = customer;
+                    bestDistance = d;
+                }
+            }
+            return best;
+        }
 
         public CustomerEmotion Emotion => m_Emotion.Value;
         public bool IsThinking => m_Thinking.Value;
@@ -196,6 +218,23 @@ namespace KurdiMart.Customers
                 if (m_Agent.enabled && m_Agent.isOnNavMesh)
                     m_Agent.isStopped = m_TalkTimer > 0f;
             }
+
+            // Standing in line: once arrived, turn to face the front of the queue.
+            if (IsServer && m_HasFacing && !Talking && m_Agent.enabled && m_Agent.isOnNavMesh
+                && !m_Agent.pathPending && m_Agent.remainingDistance <= m_Agent.stoppingDistance + 0.1f)
+            {
+                transform.rotation = Quaternion.RotateTowards(transform.rotation, m_Facing, 240f * Time.deltaTime);
+            }
+        }
+
+        bool m_HasFacing;
+        Quaternion m_Facing;
+
+        void SetFacing(Quaternion? facing)
+        {
+            m_HasFacing = facing.HasValue;
+            if (facing.HasValue)
+                m_Facing = facing.Value;
         }
 
         bool Talking => m_TalkTimer > 0f;
@@ -558,6 +597,8 @@ namespace KurdiMart.Customers
             m_Bubble.SetText(text);
             // Longer AI lines stay up longer.
             m_BubbleTimer = Mathf.Clamp(2.5f + text.Length / 14f, k_BubbleSeconds, 10f);
+            if (m_Look != null && !string.IsNullOrEmpty(text))
+                m_Look.Talk(Mathf.Clamp(text.Length / 14f, 1f, 6f));
         }
 
         void OnThinkingChanged(bool previous, bool current)
@@ -580,6 +621,7 @@ namespace KurdiMart.Customers
         IEnumerator Run()
         {
             yield return WalkTo(m_Spawner.EntranceOutside.position);
+            StoreState.Instance?.ServerPlaySound(SoundId.DoorBell, m_Spawner.EntranceInside.position + Vector3.up * 2.2f);
             yield return WalkTo(m_Spawner.EntranceInside.position);
 
             BuildShoppingList();
@@ -793,6 +835,7 @@ namespace KurdiMart.Customers
                 {
                     lastIndex = index;
                     SetDestination(m_Register.QueuePosition(index));
+                    SetFacing(m_Register.QueueFacing(index));
                 }
                 // Time spent chatting with the shopkeeper does not count as waiting.
                 if (!Talking)
@@ -806,8 +849,8 @@ namespace KurdiMart.Customers
                 yield return new WaitForSeconds(0.25f);
             }
 
+            SetFacing(m_Register.QueueRotation);
             yield return WalkTo(m_Register.QueuePosition(0));
-            transform.rotation = m_Register.QueueRotation;
             m_Register.ServerBeginCheckout(this, m_Basket);
             ServerSay(Pick("bubble.hello_1", "bubble.hello_2", "bubble.hello_3"), null, 0, CustomerEmotion.Neutral);
 
@@ -901,6 +944,7 @@ namespace KurdiMart.Customers
         {
             m_Leaving.Value = true;
             m_TalkTimer = 0f;
+            SetFacing(null);
             if (m_Agent.enabled && m_Agent.isOnNavMesh)
                 m_Agent.isStopped = false;
             yield return WalkTo(m_Spawner.EntranceInside.position);

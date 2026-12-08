@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using KurdiMart.Audio;
 using KurdiMart.Inventory;
 using Unity.Netcode;
 using UnityEngine;
@@ -53,6 +54,7 @@ namespace KurdiMart.Economy
                     continue;
                 m_Pending.RemoveAt(i);
                 ServerSpawnNow(pending.Product, pending.Boxes);
+                StoreState.Instance?.ServerPlaySound(SoundId.TruckHorn, transform.position);
                 StoreState.Instance?.ServerAddBoxesReceived(pending.Boxes);
                 StoreState.Instance?.ServerBroadcast("msg.delivery_arrived", pending.Boxes);
             }

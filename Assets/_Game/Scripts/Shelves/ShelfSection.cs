@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using KurdiMart.Audio;
 using KurdiMart.Economy;
 using KurdiMart.Inventory;
 using KurdiMart.World;
@@ -224,6 +225,10 @@ namespace KurdiMart.Shelves
 
         void OnCountChanged(int previous, int current)
         {
+            if (current > previous)
+                GameAudio.Play(SoundId.ProductPlace, transform.position);
+            else if (current < previous)
+                Customers.Customer.NearestTo(transform.position, 2.2f)?.Look?.PlayTake();
             if (Product != m_VisualProduct)
             {
                 RebuildVisuals();

@@ -15,6 +15,8 @@ namespace KurdiMart.Core
         const string k_Touch = "km.touchControls";
         const string k_Sensitivity = "km.lookSensitivity";
         const string k_NpcVoices = "km.npcVoices";
+        const string k_MusicVolume = "km.musicVolume";
+        const string k_SoundVolume = "km.soundVolume";
 
         public const float MinSensitivity = 0.25f;
         public const float MaxSensitivity = 3f;
@@ -52,6 +54,28 @@ namespace KurdiMart.Core
         {
             get => PlayerPrefs.GetInt(k_NpcVoices, 1) == 1;
             set => SetInt(k_NpcVoices, value ? 1 : 0);
+        }
+
+        /// <summary>Background music volume, 0..1.</summary>
+        public static float MusicVolume
+        {
+            get => Mathf.Clamp01(PlayerPrefs.GetFloat(k_MusicVolume, 0.5f));
+            set
+            {
+                PlayerPrefs.SetFloat(k_MusicVolume, Mathf.Clamp01(value));
+                SaveAndNotify();
+            }
+        }
+
+        /// <summary>Sound effects and ambience volume, 0..1.</summary>
+        public static float SoundVolume
+        {
+            get => Mathf.Clamp01(PlayerPrefs.GetFloat(k_SoundVolume, 0.8f));
+            set
+            {
+                PlayerPrefs.SetFloat(k_SoundVolume, Mathf.Clamp01(value));
+                SaveAndNotify();
+            }
         }
 
         public static TouchControlsMode TouchControls

@@ -46,10 +46,18 @@ namespace KurdiMart.EditorTools
             var started = DateTime.Now;
             try
             {
+                Progress("Quality levels", 0.02f);
+                KMQualitySetup.Setup();
+
                 Progress("Localization", 0.05f);
                 KMLocalizationBuilder.SetupAndImport();
 
+                Progress("Sounds and music", 0.07f);
+                KMAudioBuilder.Build();
+
                 KMPalette.Reset();
+                KMProps.Reset();
+                KMCars.Reset();
                 KMMeshes.Begin();
 
                 Progress("Products, labels and boxes (first run draws ~200 labels)", 0.1f);
@@ -65,6 +73,9 @@ namespace KurdiMart.EditorTools
                 Progress("Store, shelves, fridges and checkout", 0.36f);
                 var store = KMStoreBuilder.Build();
                 SetHumanoidAgentRadius(0.32f);
+
+                Progress("Realistic characters and animations", 0.43f);
+                KMCharacters.Build();
 
                 Progress("Player and customers", 0.45f);
                 var player = KMSceneBuilder.BuildPlayer();

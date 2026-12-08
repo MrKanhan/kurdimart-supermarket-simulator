@@ -1,6 +1,7 @@
 using System;
 using System.Collections;
 using System.Collections.Generic;
+using KurdiMart.Audio;
 using KurdiMart.Core;
 using KurdiMart.Customers;
 using KurdiMart.Inventory;
@@ -496,8 +497,27 @@ namespace KurdiMart.Economy
         [Rpc(SendTo.SpecifiedInParams)]
         void NotifyClientRpc(FixedString64Bytes key, int number, RpcParams rpcParams) => RaiseNotified(key.ToString(), number);
 
-        static void RaiseNotified(string key, int number) =>
+        static void RaiseNotified(string key, int number)
+        {
+            GameAudio.Play(key switch
+            {
+                "msg.level_up" => SoundId.LevelUp,
+                "msg.order_placed" => SoundId.Purchase,
+                "msg.not_enough_money" or "msg.need_level" => SoundId.Error,
+                _ => SoundId.Notification
+            });
             Notified?.Invoke(number != 0 ? Loc.Format(key, number) : Loc.Get(key));
+        }
+
+        /// <summary>Host: plays a sound at a place in the world on every device.</summary>
+        public void ServerPlaySound(SoundId id, Vector3 position)
+        {
+            if (IsServer && IsSpawned)
+                SoundRpc((byte)id, position);
+        }
+
+        [Rpc(SendTo.Everyone)]
+        void SoundRpc(byte id, Vector3 position) => GameAudio.Play((SoundId)id, position);
 
         /// <summary>Host: a localized message ({0} = number) for one player.</summary>
         public void ServerNotify(ulong clientId, string key, int number) =>

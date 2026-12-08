@@ -310,18 +310,32 @@ namespace KurdiMart.EditorTools
             foreach (var x in new[] { -3.2f, 3.2f })
             {
                 var planter = KMShapes.Group(plot, "Planter", new Vector3(x, 0f, 0.9f)).transform;
-                KMShapes.Box(planter, "Box", new Vector3(-0.9f, 0f, -0.35f), new Vector3(0.9f, 0.5f, 0.35f), KMPalette.Concrete);
-                KMShapes.Box(planter, "Soil", new Vector3(-0.8f, 0.5f, -0.25f), new Vector3(0.8f, 0.52f, 0.25f), KMPalette.Dirt, null, false);
-                for (var i = 0; i < 3; i++)
-                    KMShapes.BoxAt(planter, $"Bush{i}", new Vector3(-0.55f + i * 0.55f, 0.75f, 0f), new Vector3(0.5f, 0.5f, 0.5f),
-                        Quaternion.Euler(0f, 20f * i, 0f), KMPalette.Leaves(i), null, false);
+                var box = KMProps.Model(KMProps.PlanterBox);
+                if (box != null)
+                {
+                    KMProps.Place(box, planter, Vector3.zero, 90f);
+                    var top = KMProps.Height(box);
+                    KMProps.Place(KMProps.Bush(0), planter, new Vector3(-0.35f, top - 0.15f, 0f), 30f, 0.55f);
+                    KMProps.Place(KMProps.Bush(1), planter, new Vector3(0.35f, top - 0.15f, 0f), 200f, 0.5f);
+                }
+                else
+                {
+                    KMShapes.Box(planter, "Box", new Vector3(-0.9f, 0f, -0.35f), new Vector3(0.9f, 0.5f, 0.35f), KMPalette.Concrete);
+                }
             }
 
             // Loading area beside the store (the back hall upgrade fills the space behind it).
             var back = KMShapes.Group(plot, "LoadingArea", new Vector3(8.75f, 0f, 6f), 90f).transform;
             KMShapes.Box(back, "Pallet1", new Vector3(-0.6f, 0f, -0.5f), new Vector3(0.6f, 0.14f, 0.5f), KMPalette.Pallet);
             KMShapes.Box(back, "Pallet2", new Vector3(-0.6f, 0.14f, -0.5f), new Vector3(0.6f, 0.28f, 0.5f), KMPalette.Pallet);
-            KMShapes.Box(back, "Crate", new Vector3(1.2f, 0f, -0.4f), new Vector3(2.0f, 0.8f, 0.4f), KMPalette.Cardboard);
+            var crate = KMProps.Model(KMProps.PlasticCrate);
+            KMProps.Place(crate, back, new Vector3(1.3f, 0f, -0.2f), 5f);
+            KMProps.Place(crate, back, new Vector3(1.9f, 0f, -0.15f), -8f);
+            KMProps.Place(KMProps.Model(KMProps.CardboardBox), back, new Vector3(0f, 0.28f, 0f), 12f);
+            KMProps.Place(KMProps.Model(KMProps.HandTruck), back, new Vector3(-1.2f, 0f, 0.3f), 160f);
+            KMProps.Place(KMProps.Model(KMProps.TrashBag, false), back, new Vector3(2.6f, 0f, 0.4f), 40f);
+            KMProps.Place(KMProps.Model(KMProps.TrashBag, false), back, new Vector3(2.9f, 0f, 0.1f), 200f);
+            KMProps.Place(KMProps.Model(KMProps.UtilityBox), back, new Vector3(-2.4f, 0f, 0.5f), 180f);
         }
 
         static void BuildForSalePlot(Transform plot, int number)
@@ -601,8 +615,9 @@ namespace KurdiMart.EditorTools
             Rooftop(g, hw, hd, height);
 
             var cars = Group(g, "DisplayCars");
+            var showroom = new[] { KMCars.Body.Suv, KMCars.Body.Sedan, KMCars.Body.Pickup, KMCars.Body.Hatchback };
             for (var i = 0; i < 4; i++)
-                Car(cars, new Vector3(-12f + i * 8f, 0f, -hd - 6f), 30f, i);
+                KMCars.Place(cars, new Vector3(-12f + i * 8f, 0f, -hd - 6f), 30f, showroom[i], i * 3 + 1);
             Label(g, "label.vehicle_shop", 0, new Vector3(0f, 8.5f, -hd - 2f), false, 80f);
         }
 
@@ -670,6 +685,12 @@ namespace KurdiMart.EditorTools
 
         static void Tree(Transform parent, Vector3 position, float scale)
         {
+            var realistic = KMProps.Tree(s_Rnd.Next(KMProps.TreeVariants));
+            if (realistic != null)
+            {
+                KMProps.Place(realistic, parent, position, Range(0f, 360f), scale * Range(0.9f, 1.15f));
+                return;
+            }
             var g = KMShapes.Group(parent, "Tree", position, Range(0f, 90f)).transform;
             var trunk = 1.6f * scale;
             var size = 2.4f * scale;
@@ -683,6 +704,12 @@ namespace KurdiMart.EditorTools
 
         static void Bush(Transform parent, Vector3 position)
         {
+            var realistic = KMProps.Bush(s_Rnd.Next(KMProps.BushVariants));
+            if (realistic != null)
+            {
+                KMProps.Place(realistic, parent, position, Range(0f, 360f), Range(0.9f, 1.2f));
+                return;
+            }
             var g = KMShapes.Group(parent, "Bush", position, Range(0f, 90f)).transform;
             KMShapes.BoxAt(g, "Leaves", new Vector3(0f, 0.45f, 0f), new Vector3(1.3f, 0.9f, 1.3f), Quaternion.identity, KMPalette.Leaves(s_Rnd.Next(3)), null, false);
         }
@@ -698,6 +725,12 @@ namespace KurdiMart.EditorTools
 
         static void Bin(Transform parent, Vector3 position)
         {
+            var can = KMProps.Model(KMProps.TrashCan);
+            if (can != null)
+            {
+                KMProps.Place(can, parent, position, Range(0f, 360f));
+                return;
+            }
             var g = KMShapes.Group(parent, "Bin", position).transform;
             KMShapes.Cylinder(g, "Body", Vector3.zero, 0.45f, 0.8f, KMPalette.TrashBin, true);
             KMShapes.Cylinder(g, "Lid", new Vector3(0f, 0.8f, 0f), 0.5f, 0.05f, KMPalette.Dark);
@@ -715,9 +748,9 @@ namespace KurdiMart.EditorTools
                     for (var z = z0 + 3f; z < z1 - 3f; z += 7f)
                     {
                         if (Chance(0.45f))
-                            Car(g, new Vector3(sx - 3.4f, 0f, z), 0f, s_Rnd.Next(KMPalette.CarCount));
+                            Car(g, new Vector3(sx - 3.4f, 0f, z), 0f, s_Rnd.Next(KMCars.PaintCount));
                         if (Chance(0.45f))
-                            Car(g, new Vector3(sx + 3.4f, 0f, z + 2f), 180f, s_Rnd.Next(KMPalette.CarCount));
+                            Car(g, new Vector3(sx + 3.4f, 0f, z + 2f), 180f, s_Rnd.Next(KMCars.PaintCount));
                     }
                 }
             }
@@ -725,25 +758,15 @@ namespace KurdiMart.EditorTools
             // A few cars on the boulevard (traffic drives on the right).
             var traffic = Group(city, "BoulevardTraffic");
             foreach (var x in new[] { -150f, -88f, -58f, 22f, 75f, 140f })
-                Car(traffic, new Vector3(x, 0f, 8.25f), -90f, s_Rnd.Next(KMPalette.CarCount));
+                Car(traffic, new Vector3(x, 0f, 8.25f), -90f, s_Rnd.Next(KMCars.PaintCount));
             foreach (var x in new[] { -135f, -72f, -25f, 58f, 98f, 160f })
-                Car(traffic, new Vector3(x, 0f, -4.75f), 90f, s_Rnd.Next(KMPalette.CarCount));
+                Car(traffic, new Vector3(x, 0f, -4.75f), 90f, s_Rnd.Next(KMCars.PaintCount));
         }
 
         static void Car(Transform parent, Vector3 position, float yaw, int color)
         {
-            var g = KMShapes.Group(parent, "Car", position, yaw).transform;
-            var paint = KMPalette.Car(color);
-            KMShapes.Box(g, "Body", new Vector3(-0.9f, 0.3f, -2.1f), new Vector3(0.9f, 0.95f, 2.1f), paint);
-            KMShapes.Box(g, "Cabin", new Vector3(-0.8f, 0.95f, -1.1f), new Vector3(0.8f, 1.45f, 0.9f), KMPalette.CarGlass, null, false);
-            KMShapes.Box(g, "Roof", new Vector3(-0.82f, 1.45f, -1f), new Vector3(0.82f, 1.55f, 0.8f), paint, null, false);
-            KMShapes.Box(g, "LightsFront", new Vector3(-0.8f, 0.65f, 2.1f), new Vector3(0.8f, 0.8f, 2.12f), KMPalette.Trim, null, false);
-            KMShapes.Box(g, "LightsBack", new Vector3(-0.8f, 0.65f, -2.12f), new Vector3(0.8f, 0.8f, -2.1f), KMPalette.Awning(0), null, false);
-            foreach (var x in new[] { -0.85f, 0.85f })
-            {
-                foreach (var z in new[] { -1.35f, 1.35f })
-                    KMShapes.CylinderX(g, "Wheel", new Vector3(x, 0.31f, z), 0.62f, 0.24f, KMPalette.Tire);
-            }
+            // Realistic generated cars (KMCars); the color picks the paint, a second roll the body type.
+            KMCars.Place(parent, position, yaw, KMCars.PickBody(s_Rnd.Next()), color);
         }
 
         // ---------- invisible walls at the edge of the map ----------

@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using KurdiMart.Audio;
 using KurdiMart.Customers;
 using KurdiMart.Economy;
 using KurdiMart.Interaction;
@@ -241,6 +242,7 @@ namespace KurdiMart.Checkout
             {
                 // Short change: the customer notices and complains; the player can try again.
                 StoreState.Instance?.ServerAddReputation(-0.05f);
+                StoreState.Instance?.ServerPlaySound(SoundId.Error, transform.position);
                 m_Serving?.ServerChangeMistake(expected - change);
                 return;
             }
@@ -257,6 +259,7 @@ namespace KurdiMart.Checkout
             if (amount != m_Total.Value)
             {
                 StoreState.Instance?.ServerAddReputation(-0.01f);
+                StoreState.Instance?.ServerPlaySound(SoundId.Error, transform.position);
                 m_Serving?.ServerSay(amount > m_Total.Value ? "bubble.card_too_much" : "bubble.card_wrong", null, amount, CustomerEmotion.Angry);
                 return;
             }
@@ -264,7 +267,11 @@ namespace KurdiMart.Checkout
         }
 
         [Rpc(SendTo.Everyone)]
-        void BeepRpc() => Scanned?.Invoke(this);
+        void BeepRpc()
+        {
+            GameAudio.Play(SoundId.ScannerBeep, transform.position);
+            Scanned?.Invoke(this);
+        }
 
         /// <summary>Raised on every device when an item is scanned (for the beep sound).</summary>
         public static event Action<CashRegister> Scanned;
@@ -310,6 +317,13 @@ namespace KurdiMart.Checkout
 
         public Quaternion QueueRotation => m_QueueStart.rotation;
 
+        /// <summary>
+        /// Which way a customer at this place in the line faces: the first one faces the counter,
+        /// everyone behind faces the back of the person in front of them.
+        /// </summary>
+        public Quaternion QueueFacing(int index) =>
+            index <= 0 ? m_QueueStart.rotation : Quaternion.LookRotation(-transform.forward, Vector3.up);
+
         /// <summary>True when this customer is first in line and the counter is free.</summary>
         public bool IsTurnOf(Customer customer) =>
             m_Queue.Count > 0 && m_Queue[0] == customer && (m_Serving == null || m_Serving == customer);
@@ -340,6 +354,13 @@ namespace KurdiMart.Checkout
         {
             var customer = m_Serving;
             var items = m_Items.Count;
+            var store = StoreState.Instance;
+            if (store != null)
+            {
+                var cash = m_Stage.Value == CheckoutStage.AwaitCash;
+                store.ServerPlaySound(cash ? SoundId.RegisterKaching : SoundId.CardApproved, transform.position);
+                store.ServerPlaySound(cash ? SoundId.Coins : SoundId.ReceiptPrinter, transform.position + Vector3.up * 0.1f);
+            }
             StoreState.Instance?.ServerAddSale(m_Total.Value, items);
             m_Queue.Remove(customer);
             ServerCancelCheckout();

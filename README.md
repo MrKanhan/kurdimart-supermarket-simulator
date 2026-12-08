@@ -13,7 +13,7 @@ count the change right, and keep customers who have *opinions* coming back.
 ![Render pipeline](https://img.shields.io/badge/Render-URP-1e8c4e)
 ![Platforms](https://img.shields.io/badge/Platforms-Windows%20%7C%20Android-1c6fb8)
 ![Languages](https://img.shields.io/badge/Languages-English%20%7C%20عربي%20%7C%20کوردی-f2b705)
-![Status](https://img.shields.io/badge/Status-Phase%206%20of%207-e8590c)
+![Status](https://img.shields.io/badge/Status-All%207%20phases%20done-2b8a3e)
 
 [Features](#features) · [Screenshots](#screenshots) · [Roadmap](#roadmap) · [Getting started](#getting-started) · [Controls](#controls) · [Under the hood](#under-the-hood)
 
@@ -130,9 +130,9 @@ count the change right, and keep customers who have *opinions* coming back.
 | 4 · Languages and voice | Complete translations, language auto-detect, NPCs speak their lines aloud with a different voice per NPC (free system voices: English and Arabic; Kurdish text-only), mic button to talk to NPCs (English and Arabic: offline Whisper on Windows, the phone's recognizer on Android), short funny AI replies (free DeepSeek V4.1 Flash through TokenRouter) | ✅ Done |
 | 5 · Progression | Product licenses, store upgrades and a back hall, staff (cashier, restocker, cleaner), daily and weekly tasks with a task board and tracker, spills and trash, home deliveries to mailboxes, cloud save | ✅ Done |
 | 6 · Online co-op | Unity Gaming Services: 10 city worlds with 10 plots each, open your store online (Lobby + Relay) and invite up to 3 friends with a code, online status and players online in the menu, team chat and emotes, give tasks to teammates, stores closed for 7 days leave the map | ✅ Done |
-| 7 · Visuals and polish | Realistic characters, products and lighting, sound and music, tutorial, Windows and Android builds | Planned |
+| 7 · Visuals and polish | Realistic PBR textures (CC0), HDRI skies blending from day to sunset to night, post-processing, realistic trees and street props, realistic NPCs (Microsoft Rocketbox) that walk, wait, talk with lip movement, blink and show emotions, sound effects and music, a first-time tutorial, Low/Medium/High quality levels, Windows and Android build guide | ✅ Done |
 
-> The art you see now is generated placeholder art. A realistic environment and characters (CC0 textures, Microsoft Rocketbox, Mixamo) come after the core gameplay.
+> How to make a Windows `.exe` or an Android `.apk`/`.aab`: see [BUILDING.md](BUILDING.md).
 
 ## Getting started
 
@@ -189,9 +189,11 @@ Assets/_Game/
 ├── ScriptableObjects/Products, licenses, upgrades, staff jobs, tasks, worlds
 ├── Scenes/           MainMenu, City
 ├── UI/               UXML screens, USS styles, fonts, panel settings
-├── Art/              Generated textures, materials, product labels
+├── Art/              Generated materials and labels, Realistic (CC0 textures, skies,
+│                     props), Characters (Rocketbox avatars and animations)
+├── Audio/            Sound effects, music, ambience (CC0)
 └── Localization/     String tables (en, ar, ckb) and their TSV source
-Tools/                Label generator, Git LFS helper
+Tools/                Label generator, art and character preparation, Git LFS helper
 Docs/images/          README screenshots
 ```
 

@@ -62,6 +62,18 @@ namespace KurdiMart.UI
                 i => GameSettings.NpcVoices = i == 0));
             m_VoiceInfo = root.Q<Label>("voiceInfo");
 
+            m_Selectors.Add(new OptionSelector(root.Q("musicSelector"),
+                () => 11,
+                i => (i * 10).ToString(CultureInfo.InvariantCulture) + "%",
+                () => Mathf.RoundToInt(GameSettings.MusicVolume * 10f),
+                i => GameSettings.MusicVolume = i / 10f));
+
+            m_Selectors.Add(new OptionSelector(root.Q("soundSelector"),
+                () => 11,
+                i => (i * 10).ToString(CultureInfo.InvariantCulture) + "%",
+                () => Mathf.RoundToInt(GameSettings.SoundVolume * 10f),
+                i => GameSettings.SoundVolume = i / 10f));
+
             m_Selectors.Add(new OptionSelector(root.Q("touchSelector"),
                 () => 3,
                 i => Loc.Get(i == 0 ? "touch.auto" : i == 1 ? "common.on" : "common.off"),

@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using KurdiMart.Audio;
 using KurdiMart.Economy;
 using KurdiMart.Localization;
 using KurdiMart.Save;
@@ -183,6 +184,7 @@ namespace KurdiMart.Progression
         void TaskDoneRpc(int taskIndex)
         {
             var task = Definition(taskIndex);
+            GameAudio.Play(SoundId.TaskComplete);
             if (task != null)
                 StoreState.ShowNotice(Loc.Format("msg.task_done", task.Title, task.RewardText));
         }
